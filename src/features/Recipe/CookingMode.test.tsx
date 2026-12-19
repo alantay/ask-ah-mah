@@ -119,38 +119,43 @@ describe("CookingMode — visible Step Uses quantities", () => {
   });
 });
 
-describe("CookingMode — prep and method phases", () => {
-  it("keeps mandatory prep in the flow while restarting the method counter at Step 1", () => {
+describe("CookingMode — prep screen", () => {
+  const prep = ["Mince the garlic", "Slice the chilli", "Cut the chicken"];
+  const cookSteps = [
+    { title: "Brown the chicken", body: "Brown it.", bowls: [{ name: "plate", prep: [2] }] },
+    { title: "Fry the aromatics", body: "Fry them.", bowls: [{ name: "small bowl", prep: [0, 1] }], fast: true },
+  ];
+
+  it("shows all prep on one page, grouped by bowl, then starts at Step 1", () => {
+    render(<CookingMode title="Stir-fry" prep={prep} steps={cookSteps} onExit={jest.fn()} />);
+
+    expect(screen.getAllByRole("checkbox")).toHaveLength(3);
+    expect(screen.getByRole("heading", { name: "small bowl" })).toBeInTheDocument();
+    expect(screen.getByText("Goes in at step 2: Fry the aromatics")).toBeInTheDocument();
+    expect(screen.getByText("No time to chop once this step starts")).toBeInTheDocument();
+
+    fireEvent.click(screen.getByText("Prep done, start cooking →"));
+    expect(screen.getByRole("status")).toHaveTextContent("Step 1 of 2");
+    expect(screen.getByText(/Keep within reach: small bowl/)).toBeInTheDocument();
+  });
+
+  it("ticks tasks, reports them, and restores them", () => {
+    const onPrepDoneChange = jest.fn();
     render(
-      <CookingMode
-        title="Fried Rice"
-        prep={["Dice the onion", "Mince the garlic"]}
-        steps={[
-          { title: "Fry the aromatics", body: "Cook the prepared onion and garlic." },
-          { title: "Finish the rice", body: "Add the rice and toss." },
-        ]}
-        onExit={jest.fn()}
-      />,
+      <CookingMode title="Stir-fry" prep={prep} steps={cookSteps} initialPrepDone={[2]} onPrepDoneChange={onPrepDoneChange} onExit={jest.fn()} />,
     );
+    expect(screen.getByRole("checkbox", { name: "Cut the chicken" })).toBeChecked();
+    fireEvent.click(screen.getByRole("checkbox", { name: "Mince the garlic" }));
+    expect(onPrepDoneChange).toHaveBeenCalledWith([2, 0]);
+    expect(screen.getByRole("status")).toHaveTextContent("2 of 3 done");
+  });
 
-    expect(screen.getByText("Prep 1 of 2")).toBeInTheDocument();
-    expect(screen.getByText("Before you start")).toBeInTheDocument();
-    expect(screen.getByText("Prep", { exact: true })).toBeInTheDocument();
-    expect(screen.getByLabelText("Prep task 1")).toBeInTheDocument();
-    expect(screen.getByText("Next prep →")).toBeInTheDocument();
-
-    fireEvent.click(screen.getByText("Next prep →"));
-    expect(screen.getByText("Prep 2 of 2")).toBeInTheDocument();
-    expect(screen.getByText("Start cooking →")).toBeInTheDocument();
-
-    fireEvent.click(screen.getByText("Start cooking →"));
-    expect(screen.getByText("Step 1 of 2")).toBeInTheDocument();
-    expect(screen.getByText("Cooking")).toBeInTheDocument();
-    expect(screen.getByLabelText("Step 1")).toBeInTheDocument();
-    expect(screen.getByText("Next step →")).toBeInTheDocument();
+  it("shows a plain checklist for recipes without bowls", () => {
+    render(<CookingMode title="Stir-fry" prep={prep} steps={steps} onExit={jest.fn()} />);
+    expect(screen.getAllByRole("checkbox")).toHaveLength(3);
+    expect(screen.queryByText("No bowl needed")).not.toBeInTheDocument();
   });
 });
-
 
 it("opens with focus on the step heading and supports Escape", async () => {
   const user = userEvent.setup();

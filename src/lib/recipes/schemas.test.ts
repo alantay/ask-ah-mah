@@ -33,13 +33,9 @@ describe("recipe ingredient schemas", () => {
     ).toThrow();
   });
 
-  it("rejects unknown category values", () => {
-    expect(() =>
-      RecipeIngredientModelSchema.parse({
-        name: "chicken thigh",
-        category: "Fruit",
-      }),
-    ).toThrow();
+  it("treats an unknown model category as unset instead of losing the recipe", () => {
+    const parsed = RecipeIngredientModelSchema.parse({ name: "prawns", category: "Seafood" });
+    expect(parsed).toMatchObject({ name: "prawns", category: undefined });
   });
 });
 
@@ -270,5 +266,20 @@ describe("step uses", () => {
       changes: [],
     });
     expect(patch.steps?.[0].uses).toEqual([{ name: "tofu", text: "all of it" }]);
+  });
+});
+
+describe("step bowls", () => {
+  const steps = [{ title: "Fry", body: "Fry it.", bowls: [{ name: "small bowl", prep: [0] }] }];
+  const draft = { title: "T", baseServings: 2, ingredients: [], prep: ["Mince the garlic"], steps };
+
+  it("drops a malformed bowl instead of rejecting the recipe", () => {
+    const parsed = RecipeBlockSchema.parse({ ...draft, steps: [{ title: "Fry", body: "", bowls: "small bowl" }] });
+    expect(parsed.steps[0].bowls).toBeUndefined();
+  });
+
+  it("clears bowls when a tweak changes prep but not steps", () => {
+    const next = applyTweakPatch(draft, { prep: ["Soak the noodles"], changes: [] });
+    expect(next.steps[0].bowls).toBeUndefined();
   });
 });
