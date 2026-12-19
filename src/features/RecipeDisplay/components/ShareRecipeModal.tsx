@@ -57,10 +57,6 @@ export function ShareRecipeModal({ recipe, open, onOpenChange }: ShareRecipeModa
 
         <div className="rounded-[14px] overflow-hidden border border-border-soft bg-chat shadow-[0_6px_16px_-8px_rgba(60,40,20,0.35)]">
           <div className="h-[130px] relative overflow-hidden bg-primary-tint">
-            {recipe.imageUrl && (
-              // eslint-disable-next-line @next/next/no-img-element
-              <img src={recipe.imageUrl} alt="" className="w-full h-full object-cover" />
-            )}
             {recipe.totalTimeMinutes && (
               <span className="absolute left-3 top-3 font-sans text-eyebrow font-bold tracking-wider uppercase text-white bg-black/50 backdrop-blur-sm px-2.5 py-1 rounded-full">
                 {recipe.totalTimeMinutes} min

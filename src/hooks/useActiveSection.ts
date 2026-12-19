@@ -2,9 +2,9 @@
 
 import { usePathname, useSearchParams } from "next/navigation";
 
-export type Section = "chat" | "pantry" | "shopping" | "cookbook";
+export type Section = "chat" | "pantry" | "cookbook";
 
-const VALID_SECTIONS = ["chat", "pantry", "shopping", "cookbook"] as const satisfies readonly Section[];
+const VALID_SECTIONS = ["chat", "pantry", "cookbook"] as const satisfies readonly Section[];
 
 /**
  * Single source of truth for which top-level Section is currently active.

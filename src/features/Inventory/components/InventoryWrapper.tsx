@@ -20,8 +20,5 @@ export default function InventoryWrapper() {
     );
   }
 
-  // The Pantry is current stock only. The standing Shopping List — once the
-  // Pantry's "Need" tab — is now its own top-level Section (ADR-0015), so this
-  // surface renders the inventory directly with no tab strip.
   return <Inventory />;
 }

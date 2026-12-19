@@ -1,5 +1,4 @@
 import { prisma } from "@/lib/db";
-import { fetchRecipePhoto } from "@/lib/pexels/fetchPhoto";
 import {
   deleteRecipeForUser,
   getRecipeByShareToken,
@@ -19,11 +18,6 @@ jest.mock("@/lib/db", () => ({
       updateMany: jest.fn(),
     },
   },
-}));
-
-
-jest.mock("@/lib/pexels/fetchPhoto", () => ({
-  fetchRecipePhoto: jest.fn().mockResolvedValue(null),
 }));
 
 jest.mock("./normalizeTags", () => ({
@@ -94,29 +88,6 @@ describe("saveRecipeFromBlock", () => {
 
     const callArg = (mockPrisma.recipe.create as jest.Mock).mock.calls[0][0];
     expect(callArg.data.recipeId).toBe("existing-id");
-  });
-
-  it("calls fetchRecipePhoto with title and tags", async () => {
-    (mockPrisma.recipe.create as jest.Mock).mockResolvedValue({ id: "r1" });
-
-    await saveRecipeFromBlock(baseBlock, "user-1");
-
-    expect(fetchRecipePhoto).toHaveBeenCalledWith("Char Kway Teow", expect.any(Array));
-  });
-
-  it("attaches photo fields when a photo is returned", async () => {
-    (fetchRecipePhoto as jest.Mock).mockResolvedValueOnce({
-      url: "https://example.com/photo.jpg",
-      photographerName: "Jane",
-      photographerUrl: "https://example.com/jane",
-    });
-    (mockPrisma.recipe.create as jest.Mock).mockResolvedValue({ id: "r1" });
-
-    await saveRecipeFromBlock(baseBlock, "user-1");
-
-    const callArg = (mockPrisma.recipe.create as jest.Mock).mock.calls[0][0];
-    expect(callArg.data.imageUrl).toBe("https://example.com/photo.jpg");
-    expect(callArg.data.photographerName).toBe("Jane");
   });
 
   it("defaults cooked to false", async () => {

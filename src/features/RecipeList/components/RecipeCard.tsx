@@ -1,6 +1,5 @@
 import { RecipeWithId } from "@/lib/recipes/schemas";
 import { getRandomRecipeProcessingMessage, isTempId } from "@/features/Chat/constants";
-import Image from "next/image";
 import Link from "next/link";
 
 interface RecipeCardProps {
@@ -36,20 +35,9 @@ export default function RecipeCard({ recipe, onDelete }: RecipeCardProps) {
         </span>
       )}
 
-      {/* Image strip */}
-      {recipe.imageUrl ? (
-        <div className="h-28 border-b border-border shrink-0 relative overflow-hidden">
-          <Image
-            src={recipe.imageUrl}
-            alt={recipe.name}
-            fill
-            className="object-cover"
-            sizes="(max-width: 640px) 100vw, 320px"
-          />
-        </div>
-      ) : (
+      {/* Header band — seats the stamp and the delete button */}
         <div
-          className="h-28 border-b border-border flex items-center justify-center shrink-0"
+          className="h-14 border-b border-border flex items-center justify-center shrink-0"
           style={{
             background:
               "repeating-linear-gradient(135deg, oklch(0.84 0.05 60) 0 8px, oklch(0.80 0.05 60) 8px 16px)",
@@ -61,7 +49,6 @@ export default function RecipeCard({ recipe, onDelete }: RecipeCardProps) {
             </span>
           )}
         </div>
-      )}
 
       {/* Content */}
       <div className="flex flex-col flex-1 p-5 gap-2.5">

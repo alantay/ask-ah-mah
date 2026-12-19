@@ -13,24 +13,10 @@ jest.mock("next/og", () => ({
 import ogImage from "./opengraph-image";
 
 describe("opengraph-image", () => {
-  it("renders the recipe's own imageUrl when present", async () => {
+
+  it("renders the branded template with the recipe name", async () => {
     (getRecipeByShareToken as jest.Mock).mockResolvedValue({
       name: "Fried Rice",
-      imageUrl: "https://example.com/photo.jpg",
-    });
-
-    const result = (await ogImage({ params: Promise.resolve({ token: "tok1" }) })) as unknown as {
-      tree: { props: { children: unknown } };
-    };
-
-    const treeString = JSON.stringify(result.tree);
-    expect(treeString).toContain("https://example.com/photo.jpg");
-  });
-
-  it("renders the branded template with the recipe name when there's no imageUrl", async () => {
-    (getRecipeByShareToken as jest.Mock).mockResolvedValue({
-      name: "Fried Rice",
-      imageUrl: null,
     });
 
     const result = (await ogImage({ params: Promise.resolve({ token: "tok2" }) })) as unknown as {

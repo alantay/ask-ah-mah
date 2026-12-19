@@ -1,6 +1,5 @@
 import { fireEvent, render, screen } from "@testing-library/react";
 import Inventory from "@/features/Inventory/Inventory";
-import ShoppingList from "@/features/ShoppingList/ShoppingList";
 import RecipeList from "@/features/RecipeList/RecipeList";
 import RecipePage from "@/app/(app)/recipe/[id]/page";
 
@@ -25,8 +24,6 @@ jest.mock("next/navigation", () => ({
   useSearchParams: () => new URLSearchParams(),
   useParams: () => ({ id: "r1" }),
 }));
-jest.mock("@/hooks/useStorageTips", () => ({ useStorageTips: () => ({ tips: {}, isLoading: false }) }));
-jest.mock("@/hooks/useMarketTips", () => ({ useMarketTips: () => ({ tips: {}, isLoading: false }) }));
 jest.mock("@/features/RecipeDisplay/RecipeDisplay", () => ({ __esModule: true, default: () => <div>Recipe content</div> }));
 jest.mock("@/features/RecipeList/components/AddRecipeModal", () => ({ AddRecipeModal: () => null }));
 
@@ -39,7 +36,6 @@ beforeEach(() => {
 
 it.each([
   ["pantry", Inventory, /nothing in yet/i],
-  ["shopping list", ShoppingList, /nothing to buy yet/i],
   ["cookbook", RecipeList, /cookbook.s empty for now/i],
 ] as const)("offers retry instead of a false empty %s", (_name, Component, emptyText) => {
   render(<Component />);
@@ -55,17 +51,6 @@ it("keeps cached pantry items during a failed refresh", () => {
   render(<Inventory />);
   expect(screen.getByText("Eggs")).toBeInTheDocument();
   expect(screen.getByRole("alert")).toBeInTheDocument();
-});
-
-it("keeps cached shopping items and the draft during a failed refresh", () => {
-  mockError = undefined;
-  mockData = { items: [{ id: "egg", name: "Eggs", bought: false, category: "Produce" }] };
-  const { rerender } = render(<ShoppingList />);
-  fireEvent.change(screen.getByRole("textbox", { name: "Add shopping items" }), { target: { value: "Rice" } });
-  mockError = new Error("Failed");
-  rerender(<ShoppingList />);
-  expect(screen.getByText("Eggs")).toBeInTheDocument();
-  expect(screen.getByRole("textbox")).toHaveValue("Rice");
 });
 
 it("distinguishes a recipe fetch failure from a missing recipe", () => {

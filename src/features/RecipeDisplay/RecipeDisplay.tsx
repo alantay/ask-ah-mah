@@ -163,24 +163,11 @@ function RecipeBody({
       {/* Hero strip */}
       <div
         className="relative h-[180px] sm:h-[260px] border-b border-border flex items-end overflow-hidden"
-        style={
-          !selectedRecipe.imageUrl
-            ? {
-                background:
-                  "linear-gradient(135deg, oklch(0.55 0.13 35) 0%, oklch(0.42 0.10 30) 100%)",
-              }
-            : undefined
-        }
+        style={{
+          background:
+            "linear-gradient(135deg, oklch(0.55 0.13 35) 0%, oklch(0.42 0.10 30) 100%)",
+        }}
       >
-        {selectedRecipe.imageUrl ? (
-          <Image
-            src={selectedRecipe.imageUrl}
-            alt={selectedRecipe.name}
-            fill
-            className="object-cover"
-            sizes="(max-width: 640px) 100vw, 900px"
-          />
-        ) : (
           <div
             className="absolute inset-0"
             style={{
@@ -188,7 +175,6 @@ function RecipeBody({
                 "repeating-linear-gradient(135deg, oklch(1 0 0 / 0.04) 0 12px, transparent 12px 24px)",
             }}
           />
-        )}
         <div
           className="relative w-full px-4 sm:px-9 pt-6 pb-5 text-white"
           style={{
@@ -215,19 +201,6 @@ function RecipeBody({
             {selectedRecipe.name}
           </h1>
         </div>
-        {selectedRecipe.imageUrl &&
-          selectedRecipe.photographerName &&
-          selectedRecipe.photographerUrl && (
-            <a
-              href={selectedRecipe.photographerUrl}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="absolute bottom-2 right-3 font-sans text-eyebrow text-white/70 hover:text-white transition-colors leading-none"
-              style={{ textShadow: "0 1px 2px rgba(0,0,0,0.6)" }}
-            >
-              Photo by {selectedRecipe.photographerName}
-            </a>
-          )}
       </div>
 
       {/* Body */}

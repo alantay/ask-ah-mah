@@ -8,9 +8,8 @@ import { usePathname, useRouter } from "next/navigation";
 import { useRef, useState } from "react";
 import { SidebarContent } from "./SidebarContent";
 
-const SECTION_LABELS: Record<"pantry" | "shopping" | "cookbook", string> = {
+const SECTION_LABELS: Record<"pantry" | "cookbook", string> = {
   pantry: "Pantry",
-  shopping: "Shopping List",
   cookbook: "Cookbook",
 };
 

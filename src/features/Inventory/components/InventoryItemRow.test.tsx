@@ -28,20 +28,6 @@ describe("InventoryItemRow — long names", () => {
     expect(name).toHaveClass("break-words");
   });
 
-  it("still renders the storage tip under the name", () => {
-    render(
-      <ul>
-        <InventoryItemRow
-          item={item(LONG)}
-          onRemove={jest.fn()}
-          storageTip="Keep it on ice."
-        />
-      </ul>,
-    );
-
-    expect(screen.getByText("— Keep it on ice.")).toBeInTheDocument();
-  });
-
   it("keeps single-line truncation in selection mode", () => {
     render(
       <ul>

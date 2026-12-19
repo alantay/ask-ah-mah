@@ -39,7 +39,6 @@ function blockToPreviewRecipe(block: RecipeBlock): RecipeWithId {
     prep: block.prep ?? [],
     steps: block.steps,
     tags: block.tags ?? [],
-    imageUrl: null,
   };
 }
 

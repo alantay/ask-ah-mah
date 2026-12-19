@@ -55,11 +55,6 @@ jest.mock("sonner", () => ({
   },
 }));
 
-// Tips are opt-in and default off; keep them out of this file entirely.
-jest.mock("@/hooks/useStorageTips", () => ({
-  useStorageTips: () => ({ tips: {}, isLoading: false }),
-}));
-
 function removeButtonFor(name: string) {
   return screen.getByRole("button", { name: `Remove ${name}` });
 }
@@ -195,7 +190,6 @@ describe("Inventory — optimistic delete", () => {
     expect(mockMutate).not.toHaveBeenCalled();
   });
 });
-
 
 it("restores pantry quantities and units through Undo", async () => {
   jest.clearAllMocks();

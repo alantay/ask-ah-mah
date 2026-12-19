@@ -145,7 +145,6 @@ Cooking is love. It's how we nourish ourselves and others. You don't need to be 
 ## Future Plans
 
 - **Recipe Downloads** - Save recipes as markdown files
-- **Shopping Lists** - Generate lists for missing ingredients
 - **Voice Input** - Speech-to-text for hands-free cooking
 - **Dark Mode** - Better experience in low light
 - **Advanced Features** - Nutritional info, meal planning, and more

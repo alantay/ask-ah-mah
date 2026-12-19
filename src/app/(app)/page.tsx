@@ -3,7 +3,6 @@ import { SectionSwitcher } from "@/features/shared/components/SectionSwitcher";
 import ChatWrapper from "@/features/Chat/components/ChatWrapper";
 import InventoryWrapper from "@/features/Inventory/components/InventoryWrapper";
 import RecipeList from "@/features/RecipeList/RecipeList";
-import ShoppingList from "@/features/ShoppingList";
 import { useActiveSection } from "@/hooks/useActiveSection";
 import { useRouter, useSearchParams } from "next/navigation";
 import { Suspense, useEffect, useState } from "react";
@@ -69,12 +68,6 @@ function HomeContent() {
                 className:
                   "flex-1 min-h-0 overflow-hidden border border-border bg-muted paper",
                 panel: <InventoryWrapper />,
-              },
-              {
-                id: "shopping",
-                className:
-                  "flex-1 min-h-0 overflow-hidden border border-border bg-muted paper",
-                panel: <ShoppingList />,
               },
               {
                 id: "cookbook",

@@ -1,6 +1,4 @@
 import { randomBytes } from "crypto";
-import { fetchRecipePhoto } from "../pexels/fetchPhoto";
-import type { PexelsPhoto } from "../pexels/fetchPhoto";
 import { prisma } from "../db";
 import { NotFoundError } from "../errors";
 import { normalizeTags } from "./normalizeTags";
@@ -16,20 +14,8 @@ export async function getRecipes(userId: string) {
   return recipes;
 }
 
-export async function saveRecipe(
-  recipe: Recipe,
-  photo?: PexelsPhoto | null,
-) {
-  return await prisma.recipe.create({
-    data: {
-      ...recipe,
-      ...(photo && {
-        imageUrl: photo.url,
-        photographerName: photo.photographerName,
-        photographerUrl: photo.photographerUrl,
-      }),
-    },
-  });
+export async function saveRecipe(recipe: Recipe) {
+  return await prisma.recipe.create({ data: recipe });
 }
 
 export async function deleteRecipeForUser(recipeId: string, userId: string) {
@@ -118,9 +104,6 @@ const PUBLIC_RECIPE_SELECT = {
   description: true,
   totalTimeMinutes: true,
   createdAt: true,
-  imageUrl: true,
-  photographerName: true,
-  photographerUrl: true,
 } as const;
 
 /**
@@ -145,23 +128,19 @@ export async function saveRecipeFromBlock(
   cooked = false,
 ) {
   const tags = normalizeTags(block.tags ?? []);
-  const photo = await fetchRecipePhoto(block.title, tags);
-  return saveRecipe(
-    {
-      userId,
-      name: block.title,
-      instructions: block.description ?? "",
-      tags,
-      recipeId,
-      baseServings: block.baseServings,
-      ingredients: block.ingredients.map(normalizeIngredient),
-      prep: block.prep ?? [],
-      steps: block.steps,
-      notes: block.notes ?? [],
-      description: block.description,
-      totalTimeMinutes: block.totalTimeMinutes,
-      cooked,
-    },
-    photo,
-  );
+  return saveRecipe({
+    userId,
+    name: block.title,
+    instructions: block.description ?? "",
+    tags,
+    recipeId,
+    baseServings: block.baseServings,
+    ingredients: block.ingredients.map(normalizeIngredient),
+    prep: block.prep ?? [],
+    steps: block.steps,
+    notes: block.notes ?? [],
+    description: block.description,
+    totalTimeMinutes: block.totalTimeMinutes,
+    cooked,
+  });
 }
