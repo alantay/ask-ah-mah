@@ -1,7 +1,6 @@
 import { deleteRecipeForUser, getRecipes, saveRecipe, saveRecipeFromBlock } from "@/lib/recipes";
 import { processRecipe } from "@/lib/recipes/recipeProcessor";
 import { normalizeTags } from "@/lib/recipes/normalizeTags";
-import { fetchRecipePhoto } from "@/lib/pexels/fetchPhoto";
 import { NotFoundError } from "@/lib/errors";
 import { withAuth } from "@/lib/withAuth";
 import { NextRequest, NextResponse } from "next/server";
@@ -38,23 +37,19 @@ export const POST = withAuth(async (req: NextRequest, { userId }) => {
   }
 
   const tags = normalizeTags(metadata.tags ?? []);
-  const photo = await fetchRecipePhoto(name, tags);
-  const recipe = await saveRecipe(
-    {
-      userId,
-      name,
-      instructions,
-      tags,
-      recipeId,
-      baseServings: metadata.baseServings,
-      ingredients: metadata.ingredients,
-      prep: metadata.prep,
-      notes: metadata.notes,
-      description: metadata.description,
-      totalTimeMinutes: metadata.totalTimeMinutes,
-    },
-    photo,
-  );
+  const recipe = await saveRecipe({
+    userId,
+    name,
+    instructions,
+    tags,
+    recipeId,
+    baseServings: metadata.baseServings,
+    ingredients: metadata.ingredients,
+    prep: metadata.prep,
+    notes: metadata.notes,
+    description: metadata.description,
+    totalTimeMinutes: metadata.totalTimeMinutes,
+  });
 
   return NextResponse.json(recipe);
 });

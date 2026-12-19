@@ -13,7 +13,6 @@ const RECIPE: RecipeWithId = {
   instructions: "",
   baseServings: 2,
   ingredients: [],
-  imageUrl: null,
 };
 
 describe("ShareRecipeModal", () => {

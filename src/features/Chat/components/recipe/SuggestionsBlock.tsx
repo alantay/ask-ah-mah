@@ -1,19 +1,8 @@
 'use client';
 
-import { useSessionContext } from '@/contexts/SessionContext';
-import { InventoryItem } from '@/lib/inventory/schemas';
-
-type GetInventoryResponse = {
-  kitchenwareInventory: InventoryItem[];
-  ingredientInventory: InventoryItem[];
-};
 import { SuggestionsBlockData, SuggestionOption } from '@/lib/recipes/schemas';
-import { inventoryKey } from '@/lib/swr/keys';
 import { cn } from '@/lib/utils';
-import { fetcher } from '@/lib/utils';
 import { TextUIPart, UIMessage } from 'ai';
-import useSWR from 'swr';
-import { computePantry } from './pantryUtils';
 
 interface SuggestionsBlockProps {
   // Partial during progressive reveal — intro/options fill in as the JSON streams.
@@ -52,7 +41,6 @@ interface SuggestionCardProps {
   option: SuggestionOption;
   isPicked: boolean;
   isDimmed: boolean;
-  inventoryItems: InventoryItem[];
   onSend: (text: string) => void;
   isStreaming?: boolean;
 }
@@ -61,13 +49,9 @@ function SuggestionCard({
   option,
   isPicked,
   isDimmed,
-  inventoryItems,
   onSend,
   isStreaming = false,
 }: SuggestionCardProps) {
-  const { have, total, missing } = computePantry(option.keyIngredients, inventoryItems);
-  const haveAll = have === total && total > 0;
-
   return (
     <div
       className={cn(
@@ -118,24 +102,6 @@ function SuggestionCard({
 
       {/* Footer row */}
       <div className="flex items-center gap-2 mt-2.5 pt-2.5 border-t border-dashed border-border">
-        <span
-          className={cn(
-            'inline-flex items-center gap-1.5 font-sans text-xs font-semibold',
-            haveAll ? 'text-jade' : 'text-destructive'
-          )}
-        >
-          <span
-            className={cn(
-              'size-[7px] rounded-full shrink-0',
-              haveAll ? 'bg-jade' : 'bg-destructive'
-            )}
-          />
-          {total === 0
-            ? 'Pantry check N/A'
-            : haveAll
-              ? 'All set ✓'
-              : `${have}/${total} in pantry · short ${missing.length}`}
-        </span>
         <div className="flex-1" />
         {!isStreaming && (
           <button
@@ -162,21 +128,10 @@ export function SuggestionsBlock({
   onSend,
   isStreaming = false,
 }: SuggestionsBlockProps) {
-  const { userId } = useSessionContext();
-  const { data: inventoryData } = useSWR<GetInventoryResponse>(
-    userId ? inventoryKey(userId) : null,
-    fetcher
-  );
-
   // Streaming partials may omit options/intro entirely; default them so the same
   // render path serves both the live and the final view (ADR-0009).
   const intro = data.intro ?? '';
   const options = data.options ?? [];
-
-  const inventoryItems: InventoryItem[] = [
-    ...(inventoryData?.ingredientInventory ?? []),
-    ...(inventoryData?.kitchenwareInventory ?? []),
-  ];
 
   const pickedId = isStreaming
     ? null
@@ -197,7 +152,6 @@ export function SuggestionsBlock({
             option={option}
             isPicked={pickedId === option.id}
             isDimmed={pickedId !== null && pickedId !== option.id}
-            inventoryItems={inventoryItems}
             onSend={onSend}
             isStreaming={isStreaming}
           />

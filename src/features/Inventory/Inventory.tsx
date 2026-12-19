@@ -18,21 +18,14 @@ import { fetcher } from "@/lib/utils";
 import { showUndoToast } from "@/features/shared/showUndoToast";
 import { LoadError } from "@/features/shared/components/LoadError";
 import { Eyebrow } from "@/features/shared/components/recipe";
-import { TipsToggle } from "@/features/shared/components/TipsToggle";
-import { useStorageTips } from "@/hooks/useStorageTips";
-import { useTipsPreference } from "@/hooks/useTipsPreference";
-import { useDebouncedValue } from "@/hooks/useDebouncedValue";
-import { canonicalTipKey } from "@/lib/marketTips/canonicalKey";
-import { STORAGE_TIPS_PREF_KEY } from "@/lib/marketTips/preferences";
 import { inventoryKey } from "@/lib/swr/keys";
 import { mutateResource } from "@/lib/swr/mutateResource";
 import { Check, CookingPot, Plus, X } from "lucide-react";
 import { useRouter, useSearchParams } from "next/navigation";
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { toast } from "sonner";
 import useSWR, { mutate } from "swr";
 import { InventoryItemRow } from "./components/InventoryItemRow";
-import { TIP_ITEMS_DEBOUNCE_MS } from "./constants";
 
 const CATEGORY_ORDER: Category[] = [
   "Protein",
@@ -50,8 +43,6 @@ const CategoryCard = ({
   selectionMode,
   selectedIds,
   onToggle,
-  tips,
-  tipsLoading,
 }: {
   label: string;
   items: InventoryItem[];
@@ -59,8 +50,6 @@ const CategoryCard = ({
   selectionMode?: boolean;
   selectedIds?: Set<string>;
   onToggle?: (id: string) => void;
-  tips?: Record<string, string>;
-  tipsLoading?: boolean;
 }) => (
   <section className="bg-card border border-border rounded-lg p-4 shadow-[0_1px_0_var(--color-border-soft)]">
     <div className="flex items-baseline justify-between border-b border-dashed border-border pb-2 mb-2">
@@ -80,8 +69,6 @@ const CategoryCard = ({
           selectionMode={selectionMode}
           selected={selectedIds?.has(item.id)}
           onToggle={onToggle}
-          storageTip={tips?.[canonicalTipKey(item.name)]}
-          storageTipLoading={tipsLoading && !tips?.[canonicalTipKey(item.name)]}
         />
       ))}
     </ul>
@@ -188,30 +175,6 @@ const Inventory = () => {
     setSelectedIds(new Set(ids));
     setSeedAllOnLoad(false);
   }, [seedAllOnLoad, data]);
-
-  // Ah Mah's "keep it well at home" tips, shown per item. Default OFF (opt-in);
-  // toggling off (or being in selection mode) nulls the fetch. See ADR-0017.
-  const [tipsOn, setTipsOn] = useTipsPreference(STORAGE_TIPS_PREF_KEY, false);
-  // Memoized because useDebouncedValue compares by reference — a list rebuilt
-  // each render would restart the timer forever and never settle. SWR's `data`
-  // is referentially stable between revalidations, so this changes only when
-  // the inventory really does.
-  const tipItems = useMemo(
-    () =>
-      [
-        ...(data?.ingredientInventory ?? []),
-        ...(data?.kitchenwareInventory ?? []),
-      ].map((i) => ({ name: i.name, type: i.type })),
-    [data],
-  );
-  // Debounced so clearing out several items fires one tip request, not one per
-  // delete. keepPreviousData in useTips keeps existing tips on screen meanwhile.
-  const debouncedTipItems = useDebouncedValue(tipItems, TIP_ITEMS_DEBOUNCE_MS);
-  const showTips = tipsOn && !selectionMode;
-  const { tips: storageTips, isLoading: storageTipsLoading } = useStorageTips(
-    debouncedTipItems,
-    showTips,
-  );
 
   const onSubmit = async () => {
     if (!userId || !draft.trim() || submitting) return;
@@ -601,17 +564,6 @@ const Inventory = () => {
           </p>
         )}
 
-        {/* Storage tips toggle — opt-in, hidden during selection */}
-        {totalCount > 0 && !selectionMode && (
-          <div className="flex justify-end mb-3">
-            <TipsToggle
-              enabled={tipsOn}
-              onChange={setTipsOn}
-              label="Tips"
-            />
-          </div>
-        )}
-
         {/* Category masonry */}
         {totalCount > 0 && (
           <div className="columns-1 sm:columns-2 lg:columns-3 xl:columns-4 gap-3 [&>*]:break-inside-avoid [&>*]:mb-3">
@@ -624,8 +576,6 @@ const Inventory = () => {
                 selectionMode={selectionMode}
                 selectedIds={selectedIds}
                 onToggle={toggleItem}
-                tips={showTips ? storageTips : {}}
-                tipsLoading={showTips && storageTipsLoading}
               />
             ))}
             {equipmentItems.length > 0 && (
@@ -636,8 +586,6 @@ const Inventory = () => {
                 selectionMode={selectionMode}
                 selectedIds={selectedIds}
                 onToggle={toggleItem}
-                tips={showTips ? storageTips : {}}
-                tipsLoading={showTips && storageTipsLoading}
               />
             )}
           </div>

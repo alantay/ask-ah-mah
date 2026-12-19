@@ -1,11 +1,8 @@
 import {
   conversationListKey,
   inventoryKey,
-  marketTipKey,
   messageKey,
   recipeKey,
-  shoppingListKey,
-  storageTipKey,
 } from "./keys";
 
 const DIRTY_USER_ID = "user id&more";
@@ -23,15 +20,6 @@ describe("swr key factory", () => {
     expect(inventoryKey("user-1")).toBe("/api/inventory?userId=user-1");
     expect(inventoryKey(DIRTY_USER_ID)).toBe(
       `/api/inventory?userId=${ENCODED_DIRTY_USER_ID}`,
-    );
-  });
-
-  it("builds the shopping-list key, URL-encoding the userId", () => {
-    expect(shoppingListKey("user-1")).toBe(
-      "/api/shopping-list?userId=user-1",
-    );
-    expect(shoppingListKey(DIRTY_USER_ID)).toBe(
-      `/api/shopping-list?userId=${ENCODED_DIRTY_USER_ID}`,
     );
   });
 
@@ -55,13 +43,4 @@ describe("swr key factory", () => {
     ]);
   });
 
-  it("builds the market-tip key from sorted canonical names", () => {
-    expect(marketTipKey(["banana", "apple"])).toBe("market-tip:apple|banana");
-  });
-
-  it("builds the storage-tip key from sorted canonical names", () => {
-    expect(storageTipKey(["banana", "apple"])).toBe(
-      "storage-tip:apple|banana",
-    );
-  });
 });

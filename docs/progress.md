@@ -3,6 +3,12 @@
 ## Context
 - [x] Persistent kitchen state remains the core moat (inventory + cooked + saved).
 
+## Feature cut (December 2026)
+
+- Removed everything that does not help the owner prep, cook or improve: Shopping List, Market and Storage Tips, the Checklist block, pantry matching on cards (counts, carts, reconcile), stock recipe photos and the splash minimum. See [ADR-0031](./adr/0031-cut-features-that-do-not-help-prep-cook-or-improve.md). Entries below that describe these are history.
+- A named dish gets its real recipe at once; missing items become notes. The chat prompt file is about 30% shorter (6,600 to 4,600 words).
+- Database tables and rows are untouched. Candidate next step: one prep screen that groups ingredients by when they go in, using the fewest bowls.
+
 ## Chat photo attachments (#508, October 2026 — implemented; database migrated, app deployment pending)
 
 - The chat composer accepts one JPEG, PNG or WebP photo, previews it before sending, and allows removal/replacement. Photos can be sent with a question or alone; preparation/send failures retain the draft. Client-side re-encoding strips metadata, bounds the longest edge to 1280 px and caps the JPEG at 512 KB. Unsupported or oversized attachments are rejected server-side too.
@@ -562,9 +568,7 @@ The two recipe surfaces — `RecipeLetter` (chat) and `RecipeDisplay` (cookbook)
 
 ## Next up
 
-### Shopping List — remaining slices (ADR-0014, PRD #313)
-The spine (#314), lifecycle (#315), Market Tips (#316), and the recipe on-ramp + Shortfall retirement (#317) shipped above.
-- [x] **#318 HITL design review**: Playwright screenshots of the list states + post-removal recipe card surfaced that the **Have/Need tab strip itself** was the wrong pattern (the app's only visible tab strip). Resolved by promoting the Shopping List to its own Section — [ADR-0015](./adr/0015-shopping-list-is-its-own-section.md), shipped above.
+- Prep screen prototype: one view, grouped by when things go in the pan, fewest bowls, raw meat last.
 
 ## V3+ — Ideas (KIV)
 - [ ] Aging / "going bad soon" alerts (deferred — app cannot reliably know freshness; see ADR-0008).

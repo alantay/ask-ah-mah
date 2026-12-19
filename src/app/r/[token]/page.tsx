@@ -42,7 +42,6 @@ export async function generateMetadata({
   const title = recipe.name;
   const description =
     recipe.description ?? `${recipe.name} — shared from Ask Ah Mah.`;
-  const images = recipe.imageUrl ? [recipe.imageUrl] : undefined;
 
   return {
     title,
@@ -50,12 +49,11 @@ export async function generateMetadata({
     // Link-only sharing: these URLs are protected solely by an unguessable
     // token, so keep them out of search indexes.
     robots: { index: false, follow: false },
-    openGraph: { title, description, images, type: "article" },
+    openGraph: { title, description, type: "article" },
     twitter: {
-      card: images ? "summary_large_image" : "summary",
+      card: "summary_large_image",
       title,
       description,
-      images,
     },
   };
 }

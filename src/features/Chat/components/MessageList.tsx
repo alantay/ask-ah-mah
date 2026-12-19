@@ -17,15 +17,13 @@ import {
 } from "@/lib/recipes/parseBlocks";
 import type { OpenFenceKind } from "@/lib/recipes/parseBlocks";
 import type {
-  ChecklistBlockData,
-  ChecklistRow,
   ClarifyBlockData,
   RecipeBlock,
   RecipeWithId,
   SuggestionsBlockData,
 } from "@/lib/recipes/schemas";
 import { recipeWithIdToBlock } from "@/lib/recipes/schemas";
-import { inventoryKey, recipeKey as savedRecipesKey } from "@/lib/swr/keys";
+import { recipeKey as savedRecipesKey } from "@/lib/swr/keys";
 import { fetcher } from "@/lib/utils";
 import { hasSeenSignInNudge, markSignInNudgeSeen } from "@/lib/signInNudge";
 import type { FileUIPart, UIMessage } from "ai";
@@ -35,7 +33,6 @@ import useSWR from "swr";
 import useSWRMutation from "swr/mutation";
 import { generateTempId } from "../constants";
 import { ChatLoader } from "./loaders";
-import { ChecklistBlock } from "./recipe/ChecklistBlock";
 import { ClarifyBlock } from "./recipe/ClarifyBlock";
 import { RecipeLetter } from "./recipe/RecipeLetter";
 import { SuggestionsBlock } from "./recipe/SuggestionsBlock";
@@ -128,40 +125,6 @@ export const MessageList = ({
     savedRecipesKey(userId),
     saveRecipeCall,
   );
-
-  const { mutate: mutateInventory } = useSWR(inventoryKey(userId), fetcher);
-
-  // A tick is the user asserting "I own this", so the Pantry write is
-  // client-driven rather than left to the model to choose whether to add it.
-  // The server shortens recipe labels before the canonical-key upsert; this
-  // never changes which rows the user affirmed.
-  const handleTicked = async (rows: ChecklistRow[]) => {
-    try {
-      const res = await fetch("/api/inventory", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          source: "recipe",
-          items: rows.map((r) => ({
-            name: r.label,
-            type: "ingredient",
-            ...(r.category ? { category: r.category } : {}),
-          })),
-        }),
-      });
-      if (!res.ok) throw new Error("Failed to update pantry");
-      // The POST is durable; a slow/failed cache read must not block the reply.
-      void mutateInventory().catch(() => {});
-      toast.success(
-        rows.length === 1
-          ? `Added ${rows[0].label} to your pantry`
-          : `Added ${rows.length} items to your pantry`,
-      );
-    } catch (error) {
-      toast.error("Couldn't update your pantry. Try again.");
-      throw error;
-    }
-  };
 
   const { isAuthenticated } = useSessionContext();
   const [signInOpen, setSignInOpen] = useState(false);
@@ -547,23 +510,6 @@ export const MessageList = ({
                         </div>
                       );
                     }
-                    if (block.kind === "checklist") {
-                      return (
-                        <div key={blockKey}>
-                          <hr className="border-t border-border my-3" />
-                          <ChecklistBlock
-                            data={block.payload}
-                            allMessages={messages}
-                            messageIndex={messageIndex}
-                            onSend={onSend}
-                            onTicked={handleTicked}
-                          />
-                        </div>
-                      );
-                    }
-                    // The reply fence rides inside the user's own message and is
-                    // read by ChecklistBlock's replay; it renders nothing itself.
-                    if (block.kind === "checklist-reply") return null;
                     if (block.kind === "recipe") {
                       const recipeKey = `${message.id}-${bi}`;
                       const savedRecipe = recipeSaved?.find(
@@ -577,7 +523,6 @@ export const MessageList = ({
                             saveStructuredRecipe(block.payload, recipeKey)
                           }
                           isSaved={!!savedRecipe}
-                          onSend={onSend}
                           cooked={savedRecipe?.cooked ?? false}
                           onCookedChange={(next: boolean) =>
                             handleCookedChange(block.payload, recipeKey, next)
@@ -608,20 +553,6 @@ export const MessageList = ({
                           allMessages={messages}
                           messageIndex={messageIndex}
                           onSend={onSend}
-                          isStreaming
-                        />
-                      </div>
-                    ) : activePartial.kind === "checklist" ? (
-                      <div key={`${message.id}-streaming`}>
-                        <hr className="border-t border-border my-3" />
-                        <ChecklistBlock
-                          data={
-                            activePartial.data as Partial<ChecklistBlockData>
-                          }
-                          allMessages={messages}
-                          messageIndex={messageIndex}
-                          onSend={onSend}
-                          onTicked={handleTicked}
                           isStreaming
                         />
                       </div>

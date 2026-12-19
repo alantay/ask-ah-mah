@@ -34,19 +34,13 @@ jest.mock("@/lib/recipes/recipeProcessor", () => ({
   processRecipe: jest.fn(),
 }));
 
-jest.mock("@/lib/pexels/fetchPhoto", () => ({
-  fetchRecipePhoto: jest.fn().mockResolvedValue(null),
-}));
-
 import { processRecipe } from "@/lib/recipes/recipeProcessor";
-import { fetchRecipePhoto } from "@/lib/pexels/fetchPhoto";
 
 const mockedDeleteRecipeForUser = jest.mocked(deleteRecipeForUser);
 const mockedGetRecipes = jest.mocked(getRecipes);
 const mockedSaveRecipe = jest.mocked(saveRecipe);
 const mockedSaveRecipeFromBlock = jest.mocked(saveRecipeFromBlock);
 const mockedProcessRecipe = jest.mocked(processRecipe);
-const mockedFetchRecipePhoto = jest.mocked(fetchRecipePhoto);
 const mockedGetSessionUserId = jest.mocked(getSessionUserId);
 
 const defaultProcessed = {
@@ -443,8 +437,7 @@ describe("Recipe API Routes", () => {
         notes: [],
         description: "",
         totalTimeMinutes: undefined,
-      }, null);
-      expect(mockedFetchRecipePhoto).toHaveBeenCalledWith("Scrambled Eggs", ["breakfast"]);
+      });
       expect(mockedSaveRecipe).toHaveBeenCalledTimes(1);
     });
 
@@ -501,7 +494,7 @@ describe("Recipe API Routes", () => {
         notes: [],
         description: "",
         totalTimeMinutes: undefined,
-      }, null);
+      });
     });
 
     it("should return 401 when unauthenticated", async () => {
@@ -626,7 +619,7 @@ describe("Recipe API Routes", () => {
         notes: [],
         description: "",
         totalTimeMinutes: undefined,
-      }, null);
+      });
     });
 
     it("should handle special characters in recipe", async () => {
@@ -680,7 +673,7 @@ describe("Recipe API Routes", () => {
         notes: [],
         description: "",
         totalTimeMinutes: undefined,
-      }, null);
+      });
     });
 
     it("should handle database errors during save", async () => {
@@ -713,7 +706,7 @@ describe("Recipe API Routes", () => {
         notes: [],
         description: "",
         totalTimeMinutes: undefined,
-      }, null);
+      });
     });
 
     it("should handle malformed JSON", async () => {

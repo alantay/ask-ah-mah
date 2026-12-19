@@ -16,28 +16,6 @@ export default async function Image({ params }: { params: Promise<{ token: strin
     recipe = null;
   }
 
-  if (recipe?.imageUrl) {
-    try {
-      return new ImageResponse(
-        (
-          <div style={{ width: "100%", height: "100%", display: "flex" }}>
-            {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img
-              src={recipe.imageUrl}
-              alt={recipe.name}
-              width={size.width}
-              height={size.height}
-              style={{ objectFit: "cover", width: "100%", height: "100%" }}
-            />
-          </div>
-        ),
-        size,
-      );
-    } catch {
-      // Fall through to the branded card if the photo fetch fails.
-    }
-  }
-
   const name = recipe?.name ?? "Ask Ah Mah";
 
   return new ImageResponse(

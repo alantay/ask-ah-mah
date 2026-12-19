@@ -9,10 +9,6 @@ interface InventoryItemRowProps {
   selectionMode?: boolean;
   selected?: boolean;
   onToggle?: (itemId: string) => void;
-  /** Ah Mah's "keep it well at home" tip; shown when present and non-empty. */
-  storageTip?: string;
-  /** True while this item's tip is still being generated. */
-  storageTipLoading?: boolean;
 }
 
 export function InventoryItemRow({
@@ -21,8 +17,6 @@ export function InventoryItemRow({
   selectionMode = false,
   selected = false,
   onToggle,
-  storageTip,
-  storageTipLoading,
 }: InventoryItemRowProps) {
   const qty =
     item.quantity && item.unit
@@ -87,16 +81,6 @@ export function InventoryItemRow({
     <li className="group flex items-baseline gap-2 py-1.5 border-b border-dotted border-border last:border-0">
       <span className="font-display text-emphasis text-foreground leading-snug min-w-0 flex-1 break-words">
         {item.name}
-        {storageTip && (
-          <span className="block font-display italic text-dense text-muted-foreground leading-snug">
-            — {storageTip}
-          </span>
-        )}
-        {!storageTip && storageTipLoading && (
-          <span className="block font-display italic text-dense text-muted-foreground/60 leading-snug animate-pulse">
-            — Ah Mah&rsquo;s thinking of a tip…
-          </span>
-        )}
       </span>
       {qty && (
         <span className="font-mono text-micro text-ink-faint tabular-nums shrink-0 group-hover:opacity-30 sm:group-hover:opacity-30 transition-opacity">

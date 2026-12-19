@@ -4,10 +4,7 @@ import { useEffect, useState } from 'react';
 import { useSessionContext } from '@/contexts/SessionContext';
 import { AppPreloader } from './AppPreloader';
 
-// Held a beat past a warm session so the splash never flashes; on a true first
-// visit (anonymous sign-in + pantry seed) the session is the longer pole and
-// this floor is invisible. Fade must match `duration-400` in AppPreloader.
-const MIN_VISIBLE_MS = 700;
+// Must match `duration-400` in AppPreloader.
 const FADE_MS = 400;
 
 /**
@@ -24,27 +21,19 @@ export function PreloaderGate({ children }: { children: React.ReactNode }) {
   // forever. Unblock the app either way; it just falls back to a signed-out state.
   const ready = !isLoading && (!!userId || sessionFailed);
 
-  const [minElapsed, setMinElapsed] = useState(false);
   const [unmounted, setUnmounted] = useState(false);
-
-  useEffect(() => {
-    const t = setTimeout(() => setMinElapsed(true), MIN_VISIBLE_MS);
-    return () => clearTimeout(t);
-  }, []);
-
-  const hidden = ready && minElapsed;
 
   // Keep the splash mounted through the fade, then drop it entirely.
   useEffect(() => {
-    if (!hidden) return;
+    if (!ready) return;
     const t = setTimeout(() => setUnmounted(true), FADE_MS);
     return () => clearTimeout(t);
-  }, [hidden]);
+  }, [ready]);
 
   return (
     <>
       {children}
-      {!unmounted && <AppPreloader hidden={hidden} />}
+      {!unmounted && <AppPreloader hidden={ready} />}
     </>
   );
 }
