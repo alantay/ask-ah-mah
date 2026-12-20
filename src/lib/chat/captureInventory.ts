@@ -2,6 +2,7 @@ import { addInventoryItem } from "@/lib/inventory/Inventory";
 import { AddInventoryItem, AddInventoryItemSchema } from "@/lib/inventory/schemas";
 import { buildInventoryCapturePrompt } from "@/lib/inventory/prompts";
 import { EFFORT_MECHANICAL, MODEL } from "@/lib/ai/models";
+import { withBackup } from "@/lib/ai/withBackup";
 import { openai } from "@ai-sdk/openai";
 import { generateObject } from "ai";
 import { z } from "zod";
@@ -60,7 +61,7 @@ export async function captureMentionedInventory(
 
   try {
     const { object } = await generateObject({
-      model: openai(MODEL),
+      model: withBackup(openai(MODEL)),
       providerOptions: EFFORT_MECHANICAL,
       schema: ExtractionSchema,
       // gpt-5 models only support the default temperature; setting it errors.

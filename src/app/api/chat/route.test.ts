@@ -30,6 +30,7 @@ jest.mock("@/lib/messages/messages", () => ({
 
 jest.mock("@/lib/session", () => ({ getSessionUserId: jest.fn() }));
 
+jest.mock("@/lib/ai/withBackup", () => ({ withBackup: (model: unknown) => model }));
 jest.mock("@ai-sdk/openai", () => ({
   openai: jest.fn(),
 }));
@@ -193,6 +194,7 @@ describe("Chat API Route", () => {
       // the Mode 5 checklist gate stops firing entirely.
       expect(mockedStreamText.mock.calls[0][0].providerOptions).toEqual({
         openai: { reasoningEffort: "low" },
+        google: { thinkingConfig: { thinkingLevel: "low" } },
       });
       expect(mockedGetMessages).toHaveBeenCalledWith("conv-123", "user-123");
       expect(mockedValidateUIMessages).toHaveBeenCalled();

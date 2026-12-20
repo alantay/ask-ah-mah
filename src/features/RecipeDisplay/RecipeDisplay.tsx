@@ -420,6 +420,7 @@ export default function RecipeDisplay({
   const { mutate } = useSWRConfig();
   const [cooking, setCooking] = useState(false);
   const [cookingStep, setCookingStep] = useState(0);
+  const [prepDone, setPrepDone] = useState<number[]>([]);
   const startCookingRef = useRef<HTMLButtonElement | null>(null);
   const wasCooking = useRef(false);
   useEffect(() => {
@@ -498,6 +499,7 @@ export default function RecipeDisplay({
     setShareOpen(false);
     setCooking(false);
     setCookingStep(0);
+    setPrepDone([]);
   }, [recipe.id]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // ── Handlers ───────────────────────────────────────────────────────────────
@@ -609,11 +611,14 @@ export default function RecipeDisplay({
       <CookingMode
         title={recipe.name}
         steps={steps}
-        prep={(recipe.prep ?? []) as string[]}
+        prep={(workingDraft.prep ?? []) as string[]}
         initialStep={cookingStep}
         onStepChange={setCookingStep}
+        initialPrepDone={prepDone}
+        onPrepDoneChange={setPrepDone}
         onExit={() => setCooking(false)}
         onFinish={() => {
+          setPrepDone([]);
           setCookingStep(0);
           setCooking(false);
         }}

@@ -3,6 +3,7 @@ import { NotFoundError } from "@/lib/errors";
 import { generateObject } from "ai";
 import { openai } from "@ai-sdk/openai";
 import { EFFORT_MECHANICAL, MODEL } from "@/lib/ai/models";
+import { withBackup } from "@/lib/ai/withBackup";
 import { z } from "zod";
 
 export type ConversationEntity = {
@@ -184,7 +185,7 @@ export async function autoTitleConversation(id: string, userId: string): Promise
   }
 
   const { object } = await generateObject({
-    model: openai(MODEL),
+    model: withBackup(openai(MODEL)),
     providerOptions: EFFORT_MECHANICAL,
     schema: z.object({ title: z.string().max(40) }),
     prompt: `Name this cooking chat by its dish or main ingredient, so it can be recognised in a list weeks later (3-6 words, no quotes, no punctuation at end). Lead with the dish. If no dish was settled on, name the ingredients discussed. No emoji.

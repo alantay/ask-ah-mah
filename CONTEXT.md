@@ -271,6 +271,12 @@ The per-step list of ingredients consumed *at that step*, each carrying the quan
 
 ---
 
+## Bowl
+
+A container holding prepped items that go into the pan **at the same moment**, so the cook can combine them while chopping. Belongs to a step and points at items in the recipe's prep list. It may be a bowl, a plate or the chopping board itself. Fewer is better: every extra one is washing up. Raw meat never shares with anything not cooked along with it.
+
+---
+
 ## Clarify block
 
 A fenced ` ```clarify ` block (`{ question, options: [{ id, label, hint? }] }`) that Ah Mah may emit — Mode 4 in `CHAT_SYSTEM_PROMPT` — to ask **one** clarifying question, rendered as a single-select card. Tapping an option sends its `label` back verbatim as the user's reply (`ClarifyBlock`, mirrors `SuggestionsBlock`). It reopens the app's long-standing **"never ask"** stance, but only through this tap-to-answer channel, and only for a narrow purpose.

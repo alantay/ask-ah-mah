@@ -3,25 +3,25 @@
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
 import { CookedCheckbox, StepBody } from "@/features/shared/components/recipe";
-import type { RecipeStepUse } from "@/lib/recipes/schemas";
+import { buildPrepPlan } from "@/lib/recipes/prepPlan";
+import type { RecipeStep, RecipeStepUse } from "@/lib/recipes/schemas";
 import { toast } from "sonner";
 import { cn } from "@/lib/utils";
+import { Zap } from "lucide-react";
 import { useCallback, useEffect, useRef, useState } from "react";
-
-interface Step {
-  title: string;
-  body: string;
-  tip?: string;
-  uses?: RecipeStepUse[];
-}
+import { PrepScreen } from "./PrepScreen";
 
 interface CookingModeProps {
   title: string;
-  steps: Step[];
+  steps: RecipeStep[];
   prep?: string[];
   onExit: () => void;
   initialStep?: number;
   onStepChange?: (step: number) => void;
+  // Ticked prep tasks, held by the consumer so they survive leaving and
+  // reopening cooking mode.
+  initialPrepDone?: number[];
+  onPrepDoneChange?: (done: number[]) => void;
   onFinish?: () => void;
   // Whether this dish is already marked cooked (ADR-0020). Reflected by the
   // last-step "I made this" checkbox; omitted when the consumer can't persist it.
@@ -34,38 +34,29 @@ interface CookingModeProps {
   // omits it has a servings stepper to desync from).
   servingsRatio?: number;
   // Master ingredient list mapped to Step Uses (see ingredientsToUses), applied
-  // to every prep card so ingredient names mentioned in prep prose get the same
+  // to every prep task so ingredient names mentioned in prep prose get the same
   // hover-for-quantity hint as steps.
   prepUses?: RecipeStepUse[];
-}
-
-function prepToStep(item: string, uses?: RecipeStepUse[]): Step {
-  const normalized = item.trim();
-  const commaIdx = normalized.indexOf(",");
-  const title =
-    commaIdx > 0
-      ? normalized.slice(0, commaIdx).trim()
-      : normalized.split(/\s+/).slice(0, 4).join(" ");
-  const body = normalized;
-  return { title, body, uses };
 }
 
 const PHASE_BADGE_CLASS =
   "shrink-0 size-12 bg-primary text-white flex items-center justify-center rounded-[50%_50%_50%_10px] -rotate-3 shadow-[inset_0_-2px_0_var(--primary-deep),0_1px_0_var(--primary-deep)]";
 
-export function CookingMode({ title, steps, prep, onExit, cooked, onCookedChange, servingsRatio = 1, prepUses, initialStep = 0, onStepChange, onFinish }: CookingModeProps) {
-  const prepSteps = (prep ?? []).map((item) => prepToStep(item, prepUses));
-  const allSteps: Step[] = [...prepSteps, ...steps];
-  const [current, setCurrent] = useState(() => Math.max(0, Math.min(initialStep, allSteps.length - 1)));
+const HEADING_CLASS =
+  "font-display font-semibold text-2xl text-foreground leading-tight tracking-tight focus:outline-none";
+
+export function CookingMode({ title, steps, prep, onExit, cooked, onCookedChange, servingsRatio = 1, prepUses, initialStep = 0, onStepChange, initialPrepDone = [], onPrepDoneChange, onFinish }: CookingModeProps) {
+  const prepCount = prep?.length ?? 0;
+  // All prep is one screen, ahead of one screen per step.
+  const prepScreens = prepCount > 0 ? 1 : 0;
+  const total = prepScreens + steps.length;
+  const [current, setCurrent] = useState(() => Math.max(0, Math.min(initialStep, total - 1)));
+  const [prepDone, setPrepDone] = useState<number[]>(initialPrepDone);
   const headingRef = useRef<HTMLHeadingElement | null>(null);
   const contentRef = useRef<HTMLDivElement | null>(null);
   const wakeLockRef = useRef<WakeLockSentinel | null>(null);
-  const total = allSteps.length;
-  const isPrep = current < prepSteps.length;
-  const phaseCurrent = isPrep ? current : current - prepSteps.length;
-  const phaseTotal = isPrep ? prepSteps.length : steps.length;
-  const phaseLabel = isPrep ? "Prep" : "Step";
-  const phaseHeading = isPrep ? "Before you start" : "Cooking";
+  const isPrep = current < prepScreens;
+  const stepIndex = current - prepScreens;
 
   const requestWakeLock = useCallback(async () => {
     if (!("wakeLock" in navigator)) return;
@@ -103,11 +94,18 @@ export function CookingMode({ title, steps, prep, onExit, cooked, onCookedChange
 
   if (total === 0) return null;
 
-  const step = allSteps[Math.min(current, total - 1)];
+  const step = isPrep ? undefined : steps[stepIndex];
+  const nextStep = isPrep ? undefined : steps[stepIndex + 1];
+  const prepGroups = buildPrepPlan(prep ?? [], steps);
+  const nextBowls = prepGroups.filter((g) => g.bowl && g.step === stepIndex + 1).map((g) => g.bowl);
+  const togglePrep = (index: number) => {
+    const done = prepDone.includes(index) ? prepDone.filter((i) => i !== index) : [...prepDone, index];
+    setPrepDone(done);
+    onPrepDoneChange?.(done);
+  };
   const prev = () => setCurrent((c) => Math.max(0, c - 1));
   const next = () => setCurrent((c) => Math.min(total - 1, c + 1));
   const isFinalStep = current === total - 1;
-  const isLastPrep = isPrep && phaseCurrent === phaseTotal - 1;
   const canMark = isFinalStep && !!onCookedChange;
 
   return (
@@ -130,8 +128,14 @@ export function CookingMode({ title, steps, prep, onExit, cooked, onCookedChange
               {title}
             </DialogTitle>
             <div role="status" aria-live="polite" className="font-sans text-micro text-ink-faint mt-0.5 tabular-nums">
-              {phaseLabel} {phaseCurrent + 1} of {phaseTotal}
-              <span className="sr-only">. {step.title}</span>
+              {step ? (
+                <>
+                  Step {stepIndex + 1} of {steps.length}
+                  <span className="sr-only">. {step.title}</span>
+                </>
+              ) : (
+                <>Prep: {prepDone.length} of {prepCount} done</>
+              )}
             </div>
           </div>
           <button
@@ -153,42 +157,63 @@ export function CookingMode({ title, steps, prep, onExit, cooked, onCookedChange
         {/* Step content */}
         <div ref={contentRef} className="flex-1 min-h-0 overflow-y-auto px-6 py-8 sm:px-12 max-w-2xl mx-auto w-full">
           <div className="mb-3 font-sans text-xs font-bold uppercase tracking-[0.16em] text-primary">
-            {phaseHeading}
+            {step ? "Cooking" : "Before you start"}
           </div>
 
-          {/* Step number stamp */}
-          <div className="mb-6 flex items-center gap-3">
-            {isPrep ? (
-              <div
-                aria-label={`Prep task ${phaseCurrent + 1}`}
-                className={cn(PHASE_BADGE_CLASS, "font-sans text-[10px] font-bold uppercase tracking-[0.08em]")}
-              >
-                Prep
+          {step ? (
+            <>
+              {/* Step number stamp */}
+              <div className="mb-6 flex items-center gap-3">
+                <div
+                  aria-label={`Step ${stepIndex + 1}`}
+                  className={cn(PHASE_BADGE_CLASS, "flex-col font-display font-bold")}
+                >
+                  <span className="font-sans text-[8px] font-bold uppercase tracking-[0.08em] leading-none">
+                    Step
+                  </span>
+                  <span className="text-2xl leading-none mt-0.5">{stepIndex + 1}</span>
+                </div>
+                <h2 ref={headingRef} tabIndex={-1} className={HEADING_CLASS}>
+                  {step.title}
+                </h2>
               </div>
-            ) : (
-              <div
-                aria-label={`Step ${phaseCurrent + 1}`}
-                className={cn(PHASE_BADGE_CLASS, "flex-col font-display font-bold")}
-              >
-                <span className="font-sans text-[8px] font-bold uppercase tracking-[0.08em] leading-none">
-                  Step
-                </span>
-                <span className="text-2xl leading-none mt-0.5">{phaseCurrent + 1}</span>
+
+              <div className="font-display text-xl leading-relaxed text-foreground">
+                <StepBody body={step.body} uses={step.uses} ratio={servingsRatio} quantityDisplay="inline" />
               </div>
-            )}
-            <h2 ref={headingRef} tabIndex={-1} className="font-display font-semibold text-2xl text-foreground leading-tight tracking-tight focus:outline-none">
-              {step.title}
-            </h2>
-          </div>
 
-          <div className="font-display text-xl leading-relaxed text-foreground">
-            <StepBody body={step.body} uses={step.uses} ratio={servingsRatio} quantityDisplay="inline" />
-          </div>
+              {step.tip && (
+                <div className="mt-5 font-display italic text-base text-muted-foreground leading-relaxed">
+                  — {step.tip}
+                </div>
+              )}
 
-          {step.tip && (
-            <div className="mt-5 font-display italic text-base text-muted-foreground leading-relaxed">
-              — {step.tip}
-            </div>
+              {nextStep?.fast && (
+                <div className="mt-6 flex gap-2 rounded-xl border border-primary/40 bg-primary/5 px-4 py-3 font-sans text-sm text-foreground">
+                  <Zap className="mt-0.5 size-4 shrink-0 text-primary" aria-hidden />
+                  <span>
+                    <strong>Next step moves fast.</strong>{" "}
+                    {nextBowls.length > 0
+                      ? `Keep within reach: ${nextBowls.join(", ")}.`
+                      : "Have everything within reach first."}
+                  </span>
+                </div>
+              )}
+            </>
+          ) : (
+            <>
+              <h2 ref={headingRef} tabIndex={-1} className={cn(HEADING_CLASS, "mb-5")}>
+                Get everything ready
+              </h2>
+              <PrepScreen
+                groups={prepGroups}
+                steps={steps}
+                uses={prepUses ?? []}
+                ratio={servingsRatio}
+                done={prepDone}
+                onToggle={togglePrep}
+              />
+            </>
           )}
         </div>
 
@@ -230,7 +255,7 @@ export function CookingMode({ title, steps, prep, onExit, cooked, onCookedChange
                 onClick={next}
                 className="flex-[2] min-h-11 py-3 font-sans text-sm font-semibold"
               >
-                {isLastPrep ? "Start cooking →" : isPrep ? "Next prep →" : "Next step →"}
+                {isPrep ? "Prep done, start cooking →" : "Next step →"}
               </Button>
             )}
           </div>

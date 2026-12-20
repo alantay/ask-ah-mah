@@ -9,6 +9,17 @@
 - A named dish gets its real recipe at once; missing items become notes. The chat prompt file is about 30% shorter (6,600 to 4,600 words).
 - Database tables and rows are untouched. Candidate next step: one prep screen that groups ingredients by when they go in, using the fewest bowls.
 
+## Prep screen (December 2026)
+
+- Cooking mode opens on one prep page instead of one card per task. Tasks are grouped by the bowl they share, in work order with raw meat last, and can be ticked off. Ticks survive leaving and reopening cooking mode, but not a page reload.
+- Steps carry optional `bowls` (positions in `prep`) and `fast` (no time to chop once it starts; warned about on the prep page and on the step before). Both live in the existing `steps` JSON column, so there is no migration. `buildPrepPlan` shows every task even when a pointer is wrong.
+- Recipes saved earlier have no bowls and show one plain checklist.
+- A prep task shows an ingredient's amount only when it uses all of it; a total beside "half the ginger" or "salt" would be wrong.
+- `gpt-6-luna` stays the model. If it fails before answering (no credits, rate limit, outage), `gemini-helium` answers instead, when `GOOGLE_GENERATIVE_AI_API_KEY` is set.
+- Recipes no longer say what is "not in pantry"; an ingredient note is for how it should be, or one good swap.
+- Fixed: an ingredient category the app does not know (e.g. "Seafood") discarded the whole recipe card. In live runs this hit 3 of 42 recipes before the change and 0 of 42 after.
+- Fixed: cooking from an unsaved tweak showed the prep from before the tweak.
+
 ## Chat photo attachments (#508, October 2026 — implemented; database migrated, app deployment pending)
 
 - The chat composer accepts one JPEG, PNG or WebP photo, previews it before sending, and allows removal/replacement. Photos can be sent with a question or alone; preparation/send failures retain the draft. Client-side re-encoding strips metadata, bounds the longest edge to 1280 px and caps the JPEG at 512 KB. Unsupported or oversized attachments are rejected server-side too.
@@ -568,7 +579,7 @@ The two recipe surfaces — `RecipeLetter` (chat) and `RecipeDisplay` (cookbook)
 
 ## Next up
 
-- Prep screen prototype: one view, grouped by when things go in the pan, fewest bowls, raw meat last.
+- Cook from the prep screen and adjust it from what was fumbled for. Then: what the cook learned, remembered per dish.
 
 ## V3+ — Ideas (KIV)
 - [ ] Aging / "going bad soon" alerts (deferred — app cannot reliably know freshness; see ADR-0008).

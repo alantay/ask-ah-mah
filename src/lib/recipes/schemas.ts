@@ -25,19 +25,32 @@ export const RecipeStepUseSchema = z.object({
 });
 export type RecipeStepUse = z.infer<typeof RecipeStepUseSchema>;
 
+// Prepped items that go into the pan together, so they can share one bowl.
+// `prep` holds 0-based indices into the recipe's `prep` array.
+export const RecipeBowlSchema = z.object({
+  name: z.string(),
+  prep: z.array(z.number()),
+});
+
 // Step in a structured recipe
 export const RecipeStepSchema = z.object({
   title: z.string(),
   body: z.string(),
   tip: z.string().optional(),
   uses: z.array(RecipeStepUseSchema).optional(),
+  // Both are presentational: a malformed value falls back to "absent" rather
+  // than discarding the whole recipe.
+  bowls: z.array(RecipeBowlSchema).optional().catch(undefined),
+  fast: z.boolean().optional().catch(undefined), // no time to chop once it starts
 });
 export type RecipeStep = z.infer<typeof RecipeStepSchema>;
 
 // Ingredient as emitted by the model (amounts as strings for scaling)
 export const RecipeIngredientModelSchema = z.object({
   name: z.string(),
-  category: CategorySchema.nullish().transform((v) => v ?? undefined).optional(),
+  // The model sometimes invents a category ("Dairy", "Seafood"). Treat it as
+  // unset (saved as Misc) rather than losing the whole recipe card.
+  category: CategorySchema.nullish().transform((v) => v ?? undefined).optional().catch(undefined),
   amount: z.string().nullish().transform((v) => v ?? undefined).optional(),   // string so "1 1/2" works
   unit: z.string().nullish().transform((v) => v ?? undefined).optional(),
   note: z.string().nullish().transform((v) => v ?? undefined).optional(),
@@ -199,6 +212,8 @@ export function applyTweakPatch(workingDraft: RecipeBlock, patch: TweakPatch): R
   if (patch.ingredients !== undefined) next.ingredients = patch.ingredients;
   if (patch.prep !== undefined) next.prep = patch.prep;
   if (patch.steps !== undefined) next.steps = patch.steps;
+  // Bowls point at prep by index, so new prep under old steps would mislabel them.
+  else if (patch.prep !== undefined) next.steps = next.steps.map((s) => ({ ...s, bowls: undefined }));
   if (patch.tags !== undefined) next.tags = patch.tags;
   if (patch.closeness !== undefined) next.closeness = patch.closeness;
   return next;

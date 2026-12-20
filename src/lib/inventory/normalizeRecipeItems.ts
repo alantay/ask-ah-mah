@@ -2,6 +2,7 @@ import { openai } from "@ai-sdk/openai";
 import { generateObject } from "ai";
 import { z } from "zod";
 import { EFFORT_MECHANICAL, MODEL } from "@/lib/ai/models";
+import { withBackup } from "@/lib/ai/withBackup";
 import { buildRecipeInventoryNamesPrompt } from "./prompts";
 import { AddInventoryItemSchema, type AddInventoryItem } from "./schemas";
 
@@ -15,7 +16,7 @@ export async function normalizeRecipeItems(items: AddInventoryItem[]): Promise<A
     ]))),
   });
   const { object } = await generateObject({
-    model: openai(MODEL),
+    model: withBackup(openai(MODEL)),
     providerOptions: EFFORT_MECHANICAL,
     schema,
     prompt: buildRecipeInventoryNamesPrompt(items.map(item => item.name)),
