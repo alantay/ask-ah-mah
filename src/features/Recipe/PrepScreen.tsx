@@ -1,7 +1,7 @@
 "use client";
 
 import { StepBody } from "@/features/shared/components/recipe";
-import type { PrepGroup } from "@/lib/recipes/prepPlan";
+import { wholeAmountUses, type PrepGroup } from "@/lib/recipes/prepPlan";
 import type { RecipeStep, RecipeStepUse } from "@/lib/recipes/schemas";
 import { cn } from "@/lib/utils";
 import { Check, Zap } from "lucide-react";
@@ -9,7 +9,7 @@ import { Check, Zap } from "lucide-react";
 interface PrepScreenProps {
   groups: PrepGroup[];
   steps: RecipeStep[];
-  uses?: RecipeStepUse[];
+  uses: RecipeStepUse[];
   ratio: number;
   done: number[];
   onToggle: (index: number) => void;
@@ -17,6 +17,7 @@ interface PrepScreenProps {
 
 /** All prep on one page, grouped by what goes into the pan together. */
 export function PrepScreen({ groups, steps, uses, ratio, done, onToggle }: PrepScreenProps) {
+  const prep = groups.flatMap((group) => group.tasks.map((task) => task.text));
   const hasBowls = groups.some((group) => group.bowl);
 
   return (
@@ -72,7 +73,7 @@ export function PrepScreen({ groups, steps, uses, ratio, done, onToggle }: PrepS
                           isDone ? "text-muted-foreground line-through" : "text-foreground",
                         )}
                       >
-                        <StepBody body={task.text} uses={uses} ratio={ratio} quantityDisplay="inline" />
+                        <StepBody body={task.text} uses={wholeAmountUses(task.text, prep, steps, uses)} ratio={ratio} quantityDisplay="inline" />
                       </span>
                     </label>
                   </li>

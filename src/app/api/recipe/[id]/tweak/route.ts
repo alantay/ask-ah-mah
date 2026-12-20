@@ -1,6 +1,7 @@
 import { ChangeKindSchema, RecipeBlockSchema } from "@/lib/recipes/schemas";
 import { withAuthDynamic } from "@/lib/withAuth";
 import { EFFORT_AGENTIC, MODEL } from "@/lib/ai/models";
+import { withBackup } from "@/lib/ai/withBackup";
 import { openai } from "@ai-sdk/openai";
 import { generateText } from "ai";
 import { NextRequest, NextResponse } from "next/server";
@@ -128,7 +129,7 @@ export const POST = withAuthDynamic<{ id: string }>(async (req: NextRequest, { u
     // nothing here — and buffering lets us inspect finishReason before we
     // respond, which a streamed response can't (status is already sent).
     const { text, finishReason } = await generateText({
-      model: openai(MODEL),
+      model: withBackup(openai(MODEL)),
       providerOptions: EFFORT_AGENTIC,
       system: buildSystemPrompt(parsedOriginal.data, workingDraft),
       messages: [{ role: "user", content: instruction }],

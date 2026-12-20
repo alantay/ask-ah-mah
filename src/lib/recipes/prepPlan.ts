@@ -1,4 +1,4 @@
-import type { RecipeStep } from "./schemas";
+import type { RecipeStep, RecipeStepUse } from "./schemas";
 
 export type PrepTask = { index: number; text: string };
 
@@ -51,5 +51,34 @@ export function buildPrepPlan(prep: string[], steps: RecipeStep[]): PrepGroup[] 
     const count = (seen.get(key) ?? 0) + 1;
     seen.set(key, count);
     return count > 1 ? { ...group, bowl: `${group.bowl} ${count}` } : group;
+  });
+}
+
+const PARTIAL = /\d|[¼½¾⅓⅔]|\b(half|quarter|third|some|most|rest|remaining|reserved?|little|bit|pinch|splash|dash|drizzle|knob|(a|an|one|two|three|few) \w+ of)\b/i;
+
+const mentions = (text: string, name: string) =>
+  new RegExp(`\\b${name.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}\\b`, "i").test(text);
+
+/**
+ * The ingredient totals that are safe to print beside a prep task. A total is
+ * only right when the task uses the whole ingredient, so it is left out when
+ * the task reads as partial, or the ingredient is used in another task or split
+ * across steps. No amount beats a wrong one: the cook follows this while salting.
+ */
+export function wholeAmountUses(
+  task: string,
+  prep: string[],
+  steps: RecipeStep[],
+  totals: RecipeStepUse[],
+): RecipeStepUse[] {
+  if (PARTIAL.test(task)) return [];
+  return totals.filter(({ name }) => {
+    if (!mentions(task, name)) return false;
+    if (/\b(water|salt)\b/i.test(name)) return false; // rinsing and seasoning: never the total
+    const tasks = prep.filter((text) => mentions(text, name)).length;
+    const stepsUsing = steps.filter((step) =>
+      step.uses?.some((use) => use.name.toLowerCase() === name.toLowerCase()),
+    ).length;
+    return tasks === 1 && stepsUsing <= 1;
   });
 }

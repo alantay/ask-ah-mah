@@ -1,4 +1,5 @@
 import { EFFORT_MECHANICAL, MODEL } from "@/lib/ai/models";
+import { withBackup } from "@/lib/ai/withBackup";
 import { openai } from "@ai-sdk/openai";
 import { generateObject } from "ai";
 import { z } from "zod";
@@ -107,7 +108,7 @@ RECIPE TEXT:
 ${recipeInstructions}`;
 
   const result = await generateObject({
-    model: openai(MODEL),
+    model: withBackup(openai(MODEL)),
     providerOptions: EFFORT_MECHANICAL,
     schema: RecipeMetadataSchema,
     // gpt-5 models only support the default temperature; setting it errors.

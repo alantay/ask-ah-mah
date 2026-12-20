@@ -7,6 +7,7 @@ import { withAuth } from "@/lib/withAuth";
 import { hasValidPhotoAttachment } from "@/lib/messages";
 import { readLimitedText } from "@/lib/http";
 import { EFFORT_AGENTIC, MODEL } from "@/lib/ai/models";
+import { withBackup } from "@/lib/ai/withBackup";
 import { openai } from "@ai-sdk/openai";
 import {
   convertToModelMessages,
@@ -79,7 +80,7 @@ export const POST = withAuth(async (req: NextRequest, { userId }) => {
             : "";
 
         const result = streamText({
-          model: openai(MODEL),
+          model: withBackup(openai(MODEL)),
           providerOptions: EFFORT_AGENTIC,
           messages: convertToModelMessages(validatedMessages),
           system: CHAT_SYSTEM_PROMPT + captureNote,

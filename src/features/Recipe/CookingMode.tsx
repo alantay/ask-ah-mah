@@ -208,7 +208,7 @@ export function CookingMode({ title, steps, prep, onExit, cooked, onCookedChange
               <PrepScreen
                 groups={prepGroups}
                 steps={steps}
-                uses={prepUses}
+                uses={prepUses ?? []}
                 ratio={servingsRatio}
                 done={prepDone}
                 onToggle={togglePrep}

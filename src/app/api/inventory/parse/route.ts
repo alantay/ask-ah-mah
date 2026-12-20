@@ -3,6 +3,7 @@ import { AddInventoryItemSchema } from "@/lib/inventory/schemas";
 import { buildInventoryParsePrompt } from "@/lib/inventory/prompts";
 import { withAuth } from "@/lib/withAuth";
 import { EFFORT_MECHANICAL, MODEL } from "@/lib/ai/models";
+import { withBackup } from "@/lib/ai/withBackup";
 import { openai } from "@ai-sdk/openai";
 import { generateObject } from "ai";
 import { NextRequest, NextResponse } from "next/server";
@@ -20,7 +21,7 @@ export const POST = withAuth(async (req: NextRequest, { userId }) => {
     }
 
     const { object } = await generateObject({
-      model: openai(MODEL),
+      model: withBackup(openai(MODEL)),
       providerOptions: EFFORT_MECHANICAL,
       schema: ParseSchema,
       // gpt-5 models only support the default temperature; setting it errors.

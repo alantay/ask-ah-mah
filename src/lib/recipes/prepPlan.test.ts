@@ -1,4 +1,4 @@
-import { buildPrepPlan } from "./prepPlan";
+import { buildPrepPlan, wholeAmountUses } from "./prepPlan";
 
 const prep = ["Mince the garlic", "Slice the chilli", "Cut the chicken"];
 
@@ -34,5 +34,26 @@ describe("buildPrepPlan", () => {
       { title: "", body: "", bowls: [{ name: "small bowl", prep: [2] }, { name: "chopping board", prep: [3] }] },
     ]);
     expect(plan.map((g) => g.bowl)).toEqual(["small bowl", "chopping board", "small bowl 2", "chopping board"]);
+  });
+});
+
+describe("wholeAmountUses", () => {
+  const totals = ["ginger", "garlic", "cucumber", "salt", "water", "soy sauce"].map((name) => ({ name, amount: "1" }));
+  const tasks = [
+    "Rinse the rice until the water runs clear",
+    "Slice the cucumber",
+    "Mince the garlic",
+    "Blend half the ginger, a clove of garlic, salt and a splash of water",
+    "Rub the chicken with salt",
+    "Mix the soy sauce",
+  ];
+  const steps = [
+    { title: "", body: "", uses: [{ name: "soy sauce", amount: "1" }] },
+    { title: "", body: "", uses: [{ name: "Soy sauce", amount: "1" }] },
+  ];
+  const shown = (task: string) => wholeAmountUses(task, tasks, steps, totals).map((u) => u.name);
+
+  it("shows a total only when the task uses all of it", () => {
+    expect(tasks.map(shown)).toEqual([[], ["cucumber"], [], [], [], []]);
   });
 });

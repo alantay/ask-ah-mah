@@ -14,6 +14,13 @@
 export const MODEL = "gpt-6-luna";
 
 /**
+ * Steps in only when `MODEL` fails (see `withBackup`), so an empty OpenAI
+ * balance doesn't stop dinner. Not a rotation: in a few trials (Dec 2026) it
+ * wrote good recipes but took 23-150s against Luna's ~13s, at ~15x the price.
+ */
+export const BACKUP_MODEL = "gemini-helium";
+
+/**
  * Judgement paths: the chat agent, the recipe tweak, the recipe-text parse.
  *
  * `low` is a floor and a ceiling.
@@ -30,11 +37,17 @@ export const MODEL = "gpt-6-luna";
  * Re-checked on `gpt-6-luna` (Oct 2026): `medium` scored 33/36 all-hard vs 31/36,
  * at +33% latency and ~6x reasoning tokens. Same verdict.
  */
-export const EFFORT_AGENTIC = { openai: { reasoningEffort: "low" } };
+export const EFFORT_AGENTIC = {
+  openai: { reasoningEffort: "low" },
+  google: { thinkingConfig: { thinkingLevel: "low" } },
+};
 
 /**
  * Schema-constrained extraction, classification, titling and short tips —
  * calls with no tools and a schema doing the shaping, where reasoning tokens
  * are pure cost.
  */
-export const EFFORT_MECHANICAL = { openai: { reasoningEffort: "none" } };
+export const EFFORT_MECHANICAL = {
+  openai: { reasoningEffort: "none" },
+  google: { thinkingConfig: { thinkingLevel: "minimal" } },
+};
