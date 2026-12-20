@@ -54,31 +54,68 @@ export function buildPrepPlan(prep: string[], steps: RecipeStep[]): PrepGroup[] 
   });
 }
 
-const PARTIAL = /\d|[¼½¾⅓⅔]|\b(half|quarter|third|some|most|rest|remaining|reserved?|little|bit|pinch|splash|dash|drizzle|knob|(a|an|one|two|three|few) \w+ of)\b/i;
+// Words just before an ingredient that mean "not all of it", e.g. "half the
+// ginger", "a splash of water". A written number already says how much.
+const PARTIAL_BEFORE =
+  /(\d|[¼½¾⅓⅔]|\b(half|quarter|third|some|most|rest|remaining|reserved|little|bit|pinch|splash|dash|drizzle|knob|(a|an|one|two|three|few) \w+ of)\b)[^,;]{0,20}$/i;
+const MIXING = /^\W*(mix|whisk|stir|combine|blend|beat|pound|marinate|season|toss|rub|dissolve)\b/i;
 
-const mentions = (text: string, name: string) =>
-  new RegExp(`\\b${name.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}\\b`, "i").test(text);
+const mention = (text: string, name: string) =>
+  new RegExp(`\\b${name.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}\\b`, "i").exec(text);
 
 /**
- * The ingredient totals that are safe to print beside a prep task. A total is
- * only right when the task uses the whole ingredient, so it is left out when
- * the task reads as partial, or the ingredient is used in another task or split
- * across steps. No amount beats a wrong one: the cook follows this while salting.
+ * The amounts that are safe to print beside a prep task. A wrong amount ruins
+ * the dish, so anything ambiguous is left out:
+ *
+ * - An ingredient only this task and one step touch, or that is chopped and then
+ *   goes into a single mix: its total.
+ * - Otherwise, the amount its step says goes in there (`uses`), when no other
+ *   task for that step shares it. If a chopping task is the only prep for an
+ *   ingredient split across steps, neither number is right, so show none.
  */
-export function wholeAmountUses(
-  task: string,
-  prep: string[],
+export function prepTaskUses(
+  task: PrepTask,
+  plan: PrepGroup[],
   steps: RecipeStep[],
   totals: RecipeStepUse[],
 ): RecipeStepUse[] {
-  if (PARTIAL.test(task)) return [];
-  return totals.filter(({ name }) => {
-    if (!mentions(task, name)) return false;
-    if (/\b(water|salt)\b/i.test(name)) return false; // rinsing and seasoning: never the total
-    const tasks = prep.filter((text) => mentions(text, name)).length;
-    const stepsUsing = steps.filter((step) =>
-      step.uses?.some((use) => use.name.toLowerCase() === name.toLowerCase()),
-    ).length;
-    return tasks === 1 && stepsUsing <= 1;
+  const stepIndex = plan.find((group) => group.tasks.includes(task))?.step;
+
+  return totals.flatMap((total) => {
+    const { name } = total;
+    const found = mention(task.text, name);
+    if (!found) return [];
+    // "Rinse until the water runs clear" is not an amount of water.
+    if (/\bwater\b/i.test(name) && !MIXING.test(task.text)) return [];
+    if (PARTIAL_BEFORE.test(task.text.slice(0, found.index))) return [];
+
+    const sharing = plan.filter((group) => group.tasks.some((t) => mention(t.text, name)));
+    const tasks = sharing.flatMap((group) => group.tasks.filter((t) => mention(t.text, name)));
+    const sameName = (use: RecipeStepUse) => use.name.toLowerCase() === name.toLowerCase();
+    const stepsUsing = steps.filter((step) => step.uses?.some(sameName)).length;
+
+    // Salt and water are also added along the way, so a step that mentions them
+    // takes a share of the total even when it doesn't list an amount.
+    const addedLater =
+      /\b(salt|water)\b/i.test(name) &&
+      steps.some((step) => mention(step.body, name) || step.uses?.some(sameName));
+    if (tasks.length === 1 && stepsUsing <= 1 && !addedLater) return [total];
+
+    // Chopped (soaked, drained…) and then mixed into one paste: every one of
+    // those jobs handles all of it. The chopping may have no bowl of its own.
+    const intoOneMix =
+      new Set(sharing.map((group) => group.step).filter((step) => step !== undefined)).size === 1 &&
+      tasks.filter((t) => MIXING.test(t.text)).length === 1 &&
+      tasks.every((t) => !PARTIAL_BEFORE.test(t.text.slice(0, mention(t.text, name)!.index)));
+    if (intoOneMix && stepsUsing <= 1 && !addedLater) return [total];
+
+    if (stepIndex === undefined) return [];
+    const inThisStep = sharing
+      .filter((group) => group.step === stepIndex)
+      .flatMap((group) => group.tasks.filter((t) => mention(t.text, name)));
+    if (inThisStep.length !== 1) return [];
+    if (tasks.length === 1 && !MIXING.test(task.text)) return [];
+    const use = steps[stepIndex].uses?.find(sameName);
+    return use ? [use] : [];
   });
 }
