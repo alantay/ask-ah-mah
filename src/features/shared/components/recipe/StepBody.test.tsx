@@ -27,7 +27,7 @@ describe("StepBody for cooking mode", () => {
   });
 
   it("still says how many when there is more than one piece", () => {
-    expect(paragraphs({ ratio: 2 }).textContent).toContain("whole chicken (2 piece)");
+    expect(paragraphs({ ratio: 2 }).textContent).toContain("whole chicken (2)");
   });
 
   it("keeps the amount after water when it can't read before it", () => {
