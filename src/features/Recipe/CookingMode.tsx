@@ -179,7 +179,7 @@ export function CookingMode({ title, steps, prep, onExit, cooked, onCookedChange
               </div>
 
               <div className="font-display text-xl leading-relaxed text-foreground">
-                <StepBody body={step.body} uses={step.uses} ratio={servingsRatio} quantityDisplay="inline" />
+                <StepBody body={step.body} uses={step.uses} ratio={servingsRatio} quantityDisplay="inline" paragraphs />
               </div>
 
               {step.tip && (
