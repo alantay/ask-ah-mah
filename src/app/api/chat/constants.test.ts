@@ -153,3 +153,7 @@ describe("CHAT_SYSTEM_PROMPT pantry rules", () => {
     expect(substitution).toBeLessThan(knowledge);
   });
 });
+
+it("asks for step bodies with one action per sentence", () => {
+  expect(CHAT_SYSTEM_PROMPT).toContain("one sentence is one thing to do");
+});
