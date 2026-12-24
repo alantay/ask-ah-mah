@@ -43,10 +43,11 @@ export function StepBody({
     const label = formatUseLabel(match.use, ratio);
     if (!label) return name;
     if (!inline) return <UseHint key={match.start} label={label}>{name}</UseHint>;
-    // "(1 piece)" tells the cook nothing.
-    if (label === "1 piece") return name;
+    // "(1 piece)" tells the cook nothing; "egg (2 pieces)" is just "egg (2)".
+    const count = /^pieces?$/i.test(match.use.unit ?? "") ? label.slice(0, label.lastIndexOf(" ")) : undefined;
+    if (count === "1") return name;
     const amountFirst = /^water$/i.test(name) && READS_BEFORE_WATER.test(body.slice(0, match.start));
-    return <span key={match.start}>{amountFirst ? `${label} ${name}` : `${name} (${label})`}</span>;
+    return <span key={match.start}>{amountFirst ? `${label} ${name}` : `${name} (${count ?? label})`}</span>;
   };
 
   const renderRange = (from: number, to: number) => {
