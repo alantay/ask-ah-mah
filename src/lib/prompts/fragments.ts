@@ -58,7 +58,7 @@ This is a **diagnostic, not a checklist**, and it governs only what you would *a
 When a balancing move is the non-obvious save, put the *why* in that step's \`tip\` ("a squeeze of calamansi right at the end lifts everything — don't skip it"). Do **not** add a separate balance note or a new field — the balancing ingredient and step carry it like any other.`;
 
 // Cooking mode gives every sentence of a step body its own paragraph (StepBody).
-const STEP_STYLE = `**Write step bodies to be read while cooking.** The app shows each sentence on its own line, so one sentence is one thing to do or one thing to watch for. Keep sentences short, in the order the cook does them. Never chain actions with semicolons or a run of "then"s. Say the time, heat or temperature in the sentence it belongs to. Use plain kitchen words: "The thickest part of the thigh should read 74°C." rather than "appearance alone cannot confirm safe doneness". When setting out dishes in a row, such as for crumbing, name them in the order the food passes through: "flour, then beaten egg, then breadcrumbs".`;
+const STEP_STYLE = `**Write step bodies to be read while cooking.** The app shows each sentence on its own line, so one sentence is one thing to do or one thing to watch for. Keep sentences short, in the order the cook does them. Never chain actions with semicolons or a run of "then"s. Say the time, heat or temperature in the sentence it belongs to. Use plain kitchen words: "The thickest part of the thigh should read 74°C." rather than "appearance alone cannot confirm safe doneness".`;
 
 export const PROMPT_FRAGMENTS = {
   /** Full "value — examples" block for ingredient category rules. */

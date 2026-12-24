@@ -14,7 +14,7 @@
 - Cooking mode now starts with "Get it on the table": every ingredient at its full amount (tap water left out) and the tools (the steps' bowls plus appliances the text names; there is no equipment field), with tick boxes. Prep follows.
 - A measured share reads as the amount: "Slice 50 g ginger", not "half the ginger (50 g)", which looked like the whole lot (`prepTaskLine`). Unitless ingredients keep the original wording.
 - Cooking steps show one sentence per paragraph with times and temperatures in bold. Saved recipes get it too. The chat, paste-a-recipe and tweak prompts now ask for one short action per sentence (`stepStyle`).
-- Cooking steps show a plain count instead of "pieces" ("egg (2)"), and the recipe prompt asks for crumbing setups to be named in the order the food passes through.
+- Cooking steps show a plain count instead of "pieces" ("egg (2)").
 - After gathering, cooking mode shows one prep page instead of one card per task. Tasks are grouped by the bowl they share, in work order with raw meat last, and can be ticked off. Ticks survive leaving and reopening cooking mode, but not a page reload.
 - Steps carry optional `bowls` (positions in `prep`) and `fast` (no time to chop once it starts; warned about on the prep page and on the step before). Both live in the existing `steps` JSON column, so there is no migration. `buildPrepPlan` shows every task even when a pointer is wrong.
 - Recipes saved earlier have no bowls and show one plain checklist.
