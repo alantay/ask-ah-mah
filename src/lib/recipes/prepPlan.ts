@@ -1,3 +1,4 @@
+import { scaleAmount } from "@/features/Recipe/scaleAmount";
 import type { RecipeStep, RecipeStepUse } from "./schemas";
 
 export type PrepTask = { index: number; text: string };
@@ -154,4 +155,38 @@ export function prepTaskUses(
     const use = steps[stepIndex].uses?.find(sameName);
     return use ? [use] : [];
   });
+}
+
+/**
+ * A prep task as printed. A share of something measured is written as the
+ * amount itself ("Slice 50 g ginger"), because "half the ginger (50 g)" reads
+ * as if 50 g were the whole lot.
+ */
+export function prepTaskLine(
+  task: PrepTask,
+  plan: PrepGroup[],
+  steps: RecipeStep[],
+  totals: RecipeStepUse[],
+  ratio: number,
+): { text: string; uses: RecipeStepUse[] } {
+  let text = task.text;
+  const uses = prepTaskUses(task, plan, steps, totals).filter((use) => {
+    const found = use.unit && use.amount ? mention(text, use.name) : null;
+    if (!found) return true;
+    const before = text.slice(0, found.index);
+    const phrase = FRACTION_BEFORE.exec(before) ?? REST_BEFORE.exec(before);
+    if (!phrase) return true;
+
+    const amount = `${scaleAmount(use.amount, ratio)} ${use.unit}`;
+    const words = REST_BEFORE.test(phrase[0]) ? `the remaining ${amount} ` : `${amount} `;
+    // Only the share words go; an adjective such as "fresh" stays.
+    const rewritten = phrase[0].replace(
+      /^(the )?(half|a quarter|quarter|a third|third|rest|remaining|remainder)( of)?( the)? /i,
+      words,
+    );
+    text = text.slice(0, phrase.index) + rewritten + text.slice(found.index);
+    if (phrase.index === 0) text = text[0].toUpperCase() + text.slice(1);
+    return false;
+  });
+  return { text, uses };
 }

@@ -1,10 +1,10 @@
 "use client";
 
 import { StepBody } from "@/features/shared/components/recipe";
-import { prepTaskUses, type PrepGroup } from "@/lib/recipes/prepPlan";
+import { prepTaskLine, type PrepGroup } from "@/lib/recipes/prepPlan";
 import type { RecipeStep, RecipeStepUse } from "@/lib/recipes/schemas";
-import { cn } from "@/lib/utils";
-import { Check, Zap } from "lucide-react";
+import { Zap } from "lucide-react";
+import { TickRow } from "./TickRow";
 
 interface PrepScreenProps {
   groups: PrepGroup[];
@@ -48,34 +48,11 @@ export function PrepScreen({ groups, steps, uses, ratio, done, onToggle }: PrepS
             )}
             <ul className="m-0 list-none p-0">
               {group.tasks.map((task) => {
-                const isDone = done.includes(task.index);
+                const line = prepTaskLine(task, groups, steps, uses, ratio);
                 return (
-                  <li key={task.index} className="border-b border-dashed border-border last:border-none">
-                    <label className="relative flex min-h-12 cursor-pointer select-none items-center gap-3 py-2.5">
-                      <input
-                        type="checkbox"
-                        checked={isDone}
-                        onChange={() => onToggle(task.index)}
-                        className="peer absolute inset-0 size-full cursor-pointer opacity-0"
-                      />
-                      <span
-                        className={cn(
-                          "flex size-6 shrink-0 items-center justify-center rounded-md border-2 transition-colors peer-focus-visible:ring-2 peer-focus-visible:ring-jade/40",
-                          isDone ? "border-jade bg-jade text-white" : "border-border bg-card text-transparent",
-                        )}
-                      >
-                        <Check className="size-4" strokeWidth={3} aria-hidden />
-                      </span>
-                      <span
-                        className={cn(
-                          "font-display text-lg leading-snug",
-                          isDone ? "text-muted-foreground line-through" : "text-foreground",
-                        )}
-                      >
-                        <StepBody body={task.text} uses={prepTaskUses(task, groups, steps, uses)} ratio={ratio} quantityDisplay="inline" />
-                      </span>
-                    </label>
-                  </li>
+                  <TickRow key={task.index} checked={done.includes(task.index)} onToggle={() => onToggle(task.index)}>
+                    <StepBody body={line.text} uses={line.uses} ratio={ratio} quantityDisplay="inline" />
+                  </TickRow>
                 );
               })}
             </ul>

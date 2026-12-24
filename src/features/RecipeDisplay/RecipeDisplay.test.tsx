@@ -315,6 +315,7 @@ describe("RecipeDisplay", () => {
       ] } as never} onBack={jest.fn()} readOnly />
     </SessionProvider>);
     fireEvent.click(screen.getByLabelText(/Start cooking/));
+    fireEvent.click(screen.getByText("Got everything, start cooking →"));
     fireEvent.click(screen.getByText("Next step →"));
     expect(screen.getByRole("status")).toHaveTextContent("Step 2 of 2");
     expect(screen.queryByRole("checkbox", { name: "I made this" })).not.toBeInTheDocument();
@@ -348,6 +349,7 @@ it("retains the cooking step on exit, restores focus, and resets after Done", as
     { title: "Finish", body: "Serve the eggs." },
   ] } as never);
   fireEvent.click(screen.getByLabelText(/Start cooking/));
+  fireEvent.click(screen.getByText("Got everything, start cooking →"));
   fireEvent.click(screen.getByText("Next step →"));
   fireEvent.click(screen.getByText("Exit cooking mode"));
   await waitFor(() => expect(screen.getByLabelText(/Start cooking/)).toHaveFocus());
@@ -356,7 +358,7 @@ it("retains the cooking step on exit, restores focus, and resets after Done", as
   fireEvent.click(screen.getByText("Done — all finished!"));
   expect(toast.success).toHaveBeenCalledWith("All finished. Enjoy your meal, lah.");
   fireEvent.click(screen.getByLabelText(/Start cooking/));
-  expect(screen.getByRole("status")).toHaveTextContent("Step 1 of 2");
+  expect(screen.getByRole("status")).toHaveTextContent("Gathered: 0 of");
 });
 
 it("shows an import preview without saved-recipe actions", () => {
