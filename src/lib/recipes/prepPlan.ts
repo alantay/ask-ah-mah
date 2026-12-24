@@ -55,6 +55,32 @@ export function buildPrepPlan(prep: string[], steps: RecipeStep[]): PrepGroup[] 
   });
 }
 
+/**
+ * Where a group's food goes once it's cut, as an instruction. A bare container
+ * name above a chopping job reads as "chop inside the bowl". Food left on the
+ * board has to make room when there is more prep after it.
+ */
+export function prepPlaceLine(group: PrepGroup, plan: PrepGroup[]): string | undefined {
+  if (!group.bowl) return undefined;
+  const name = group.bowl.charAt(0).toLowerCase() + group.bowl.slice(1);
+  if (/board/i.test(name)) {
+    const last = group.tasks[group.tasks.length - 1].index;
+    const more = plan.some((other) => other.tasks.some((task) => task.index > last));
+    // Permission, not an order: a bowl is fine too.
+    return `No bowl needed, ${more ? "push it to one side of the board" : "can stay on the board"}`;
+  }
+  const preposition = /plate|tray|rack/i.test(name) ? "on" : "in";
+  // "small bowl 2" is a name; a pot or serving dish is the one already in mind.
+  const article = /\d$/.test(name)
+    ? ""
+    : /\b(pot|pan|wok|cooker|blender|serving)\b/i.test(name)
+      ? "the "
+      : /^[aeiou]/i.test(name)
+        ? "an "
+        : "a ";
+  return `Then put ${preposition} ${article}${name}`;
+}
+
 // Words just before an ingredient that mean "not all of it", e.g. "half the
 // ginger", "a splash of water". A written number already says how much. These
 // stop at "and", a comma or a semicolon, so they never reach the next ingredient.

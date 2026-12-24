@@ -124,7 +124,7 @@ Emit:
       "title": "Finish with the greens",
       "body": "Add the bok choy and toss until the leaves wilt but the stems still snap.",
       "uses": [{ "name": "bok choy", "amount": "1", "unit": "bunch" }],
-      "bowls": [{ "name": "chopping board", "prep": [0] }]
+      "bowls": [{ "name": "large plate", "prep": [0] }]
     }
   ],
   "notes": [
@@ -144,7 +144,7 @@ Rules:
 - \`bowls\` on a step says which prepped items go in at that step, so the cook can put them together while chopping. Each bowl is \`{ name, prep }\`, where \`prep\` lists 0-based positions in the \`prep\` array. **Use as few containers as possible — every extra bowl is washing up:**
   - Items that enter the pan at the same moment share ONE bowl (garlic, chilli and bean paste fried together → one small bowl; egg and grated cheese for the same sauce → one bowl). So most steps have at most one bowl. Split only when items go in at different moments, or when one would make the other soggy or burn.
   - Reuse what is already out: something bulky can wait on the chopping board, meat stays in the bowl it marinates in, a sauce can be mixed in the dish that serves it, garnishes wait on the serving plate.
-  - Raw meat, poultry and seafood never share with anything that is not cooked along with them, and never wait on the chopping board with other food.
+  - Raw meat, poultry and seafood never share with anything that is not cooked along with them, and never wait on the chopping board with other food. Nothing waits on the chopping board if raw meat, poultry or seafood is cut after it: use a plate.
   - Every \`prep\` item belongs to exactly one bowl, at the step where it first goes in. Leave out only jobs with nothing to hold, such as preheating. Pick a container the food really fits: a whole chicken needs a tray or large plate.
 - \`fast\`: set to \`true\` on a step only when the cook cannot pause to chop or measure once it starts (frying garlic, a wok toss, caramel, an emulsion). Most steps are not fast; omit it there.
 - **Every ingredient must be used.** Each item in \`ingredients\` must be called for somewhere in \`prep\` or \`steps\` — by its own name, or by a natural generic reference ("the herbs", "the aromatics", "the marinade", "the sauce"). Don't list an ingredient, including a garnish, that the method never actually calls for.

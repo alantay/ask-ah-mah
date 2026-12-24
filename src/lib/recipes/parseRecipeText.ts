@@ -30,7 +30,7 @@ FIELDS:
   - body: the full step instruction — apply UNIT NORMALIZATION to all measurements in body text. Keep everything the source says, rewritten in the step style below
   - tip: optional cook's note for this step
   - uses: optional array of { name, amount?, unit?, text? } — if the source text states a quantity for an ingredient at this specific step (e.g. "add 2 tbsp of the cornstarch slurry"), extract it here with normalized amount/unit; use \`text\` for a non-numeric quantity ("the rest", "to taste"). Omit \`uses\` entirely for steps where the source text doesn't call out a specific per-step quantity — do not invent amounts that aren't in the source.
-  - bowls: array of { name, prep } — the prepped items that go in at this step, where \`prep\` lists 0-based positions in the prep array. Use as few containers as possible: items that go in at the same moment share one bowl, and bulky ones can wait on the "chopping board". Raw meat, poultry and seafood get their own bowl or plate, never the chopping board. Each prep item belongs to one bowl only.
+  - bowls: array of { name, prep } — the prepped items that go in at this step, where \`prep\` lists 0-based positions in the prep array. Use as few containers as possible: items that go in at the same moment share one bowl, and bulky ones can wait on the "chopping board". Raw meat, poultry and seafood get their own bowl or plate, never the chopping board, and nothing waits on the board if raw meat is cut after it. Each prep item belongs to one bowl only.
   - fast: true only when the cook cannot pause to chop or measure once the step starts (e.g. frying garlic)
 - tags: 3–8 tags from the list below only; do not invent tags
 
