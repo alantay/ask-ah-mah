@@ -421,6 +421,7 @@ export default function RecipeDisplay({
   const [cooking, setCooking] = useState(false);
   const [cookingStep, setCookingStep] = useState(0);
   const [prepDone, setPrepDone] = useState<number[]>([]);
+  const [gathered, setGathered] = useState<number[]>([]);
   const startCookingRef = useRef<HTMLButtonElement | null>(null);
   const wasCooking = useRef(false);
   useEffect(() => {
@@ -500,6 +501,7 @@ export default function RecipeDisplay({
     setCooking(false);
     setCookingStep(0);
     setPrepDone([]);
+    setGathered([]);
   }, [recipe.id]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // ── Handlers ───────────────────────────────────────────────────────────────
@@ -616,9 +618,12 @@ export default function RecipeDisplay({
         onStepChange={setCookingStep}
         initialPrepDone={prepDone}
         onPrepDoneChange={setPrepDone}
+        initialGathered={gathered}
+        onGatheredChange={setGathered}
         onExit={() => setCooking(false)}
         onFinish={() => {
           setPrepDone([]);
+          setGathered([]);
           setCookingStep(0);
           setCooking(false);
         }}

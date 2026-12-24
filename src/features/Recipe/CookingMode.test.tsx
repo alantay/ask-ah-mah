@@ -179,3 +179,21 @@ it("keeps a resumed step within a shortened recipe", () => {
   render(<CookingMode title="Rice" steps={steps} initialStep={10} onExit={jest.fn()} />);
   expect(screen.getByRole("status")).toHaveTextContent("Step 2 of 2");
 });
+
+describe("CookingMode — gather screen", () => {
+  const uses = [{ name: "ginger", amount: "100", unit: "g" }];
+
+  it("lays everything out before prep, scaled to servings", () => {
+    const onGatheredChange = jest.fn();
+    render(
+      <CookingMode title="Rice" steps={steps} prep={["Slice half the ginger"]} prepUses={uses} servingsRatio={2} onGatheredChange={onGatheredChange} onExit={jest.fn()} />,
+    );
+    expect(screen.getByRole("heading", { name: "Get it on the table" })).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("checkbox", { name: "ginger 200 g" }));
+    expect(onGatheredChange).toHaveBeenCalledWith([0]);
+    expect(screen.getByRole("status")).toHaveTextContent("1 of 1");
+
+    fireEvent.click(screen.getByText("Got everything, start prep →"));
+    expect(screen.getByRole("checkbox", { name: "Slice 100 g ginger" })).toBeInTheDocument();
+  });
+});

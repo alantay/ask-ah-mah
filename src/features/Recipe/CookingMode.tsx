@@ -3,12 +3,14 @@
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
 import { CookedCheckbox, StepBody } from "@/features/shared/components/recipe";
+import { gatherPlan } from "@/lib/recipes/gatherPlan";
 import { buildPrepPlan } from "@/lib/recipes/prepPlan";
 import type { RecipeStep, RecipeStepUse } from "@/lib/recipes/schemas";
 import { toast } from "sonner";
 import { cn } from "@/lib/utils";
 import { Zap } from "lucide-react";
 import { useCallback, useEffect, useRef, useState } from "react";
+import { GatherScreen } from "./GatherScreen";
 import { PrepScreen } from "./PrepScreen";
 
 interface CookingModeProps {
@@ -22,6 +24,9 @@ interface CookingModeProps {
   // reopening cooking mode.
   initialPrepDone?: number[];
   onPrepDoneChange?: (done: number[]) => void;
+  // Ticked rows on the gather screen, held by the consumer for the same reason.
+  initialGathered?: number[];
+  onGatheredChange?: (gathered: number[]) => void;
   onFinish?: () => void;
   // Whether this dish is already marked cooked (ADR-0020). Reflected by the
   // last-step "I made this" checkbox; omitted when the consumer can't persist it.
@@ -45,18 +50,22 @@ const PHASE_BADGE_CLASS =
 const HEADING_CLASS =
   "font-display font-semibold text-2xl text-foreground leading-tight tracking-tight focus:outline-none";
 
-export function CookingMode({ title, steps, prep, onExit, cooked, onCookedChange, servingsRatio = 1, prepUses, initialStep = 0, onStepChange, initialPrepDone = [], onPrepDoneChange, onFinish }: CookingModeProps) {
+export function CookingMode({ title, steps, prep, onExit, cooked, onCookedChange, servingsRatio = 1, prepUses, initialStep = 0, onStepChange, initialPrepDone = [], onPrepDoneChange, initialGathered = [], onGatheredChange, onFinish }: CookingModeProps) {
   const prepCount = prep?.length ?? 0;
-  // All prep is one screen, ahead of one screen per step.
+  const gather = gatherPlan(prepUses ?? [], prep ?? [], steps);
+  // Gathering, then all prep, each one screen ahead of one screen per step.
+  const gatherScreens = gather.ingredients.length > 0 ? 1 : 0;
   const prepScreens = prepCount > 0 ? 1 : 0;
-  const total = prepScreens + steps.length;
+  const total = gatherScreens + prepScreens + steps.length;
   const [current, setCurrent] = useState(() => Math.max(0, Math.min(initialStep, total - 1)));
   const [prepDone, setPrepDone] = useState<number[]>(initialPrepDone);
+  const [gathered, setGathered] = useState<number[]>(initialGathered);
   const headingRef = useRef<HTMLHeadingElement | null>(null);
   const contentRef = useRef<HTMLDivElement | null>(null);
   const wakeLockRef = useRef<WakeLockSentinel | null>(null);
-  const isPrep = current < prepScreens;
-  const stepIndex = current - prepScreens;
+  const isGather = current < gatherScreens;
+  const isPrep = !isGather && current < gatherScreens + prepScreens;
+  const stepIndex = current - gatherScreens - prepScreens;
 
   const requestWakeLock = useCallback(async () => {
     if (!("wakeLock" in navigator)) return;
@@ -94,14 +103,19 @@ export function CookingMode({ title, steps, prep, onExit, cooked, onCookedChange
 
   if (total === 0) return null;
 
-  const step = isPrep ? undefined : steps[stepIndex];
-  const nextStep = isPrep ? undefined : steps[stepIndex + 1];
+  const step = isGather || isPrep ? undefined : steps[stepIndex];
+  const nextStep = step ? steps[stepIndex + 1] : undefined;
   const prepGroups = buildPrepPlan(prep ?? [], steps);
   const nextBowls = prepGroups.filter((g) => g.bowl && g.step === stepIndex + 1).map((g) => g.bowl);
   const togglePrep = (index: number) => {
     const done = prepDone.includes(index) ? prepDone.filter((i) => i !== index) : [...prepDone, index];
     setPrepDone(done);
     onPrepDoneChange?.(done);
+  };
+  const toggleGathered = (index: number) => {
+    const next = gathered.includes(index) ? gathered.filter((i) => i !== index) : [...gathered, index];
+    setGathered(next);
+    onGatheredChange?.(next);
   };
   const prev = () => setCurrent((c) => Math.max(0, c - 1));
   const next = () => setCurrent((c) => Math.min(total - 1, c + 1));
@@ -133,6 +147,8 @@ export function CookingMode({ title, steps, prep, onExit, cooked, onCookedChange
                   Step {stepIndex + 1} of {steps.length}
                   <span className="sr-only">. {step.title}</span>
                 </>
+              ) : isGather ? (
+                <>Gathered: {gathered.length} of {gather.ingredients.length + gather.tools.length}</>
               ) : (
                 <>Prep: {prepDone.length} of {prepCount} done</>
               )}
@@ -179,7 +195,7 @@ export function CookingMode({ title, steps, prep, onExit, cooked, onCookedChange
               </div>
 
               <div className="font-display text-xl leading-relaxed text-foreground">
-                <StepBody body={step.body} uses={step.uses} ratio={servingsRatio} quantityDisplay="inline" />
+                <StepBody body={step.body} uses={step.uses} ratio={servingsRatio} quantityDisplay="inline" paragraphs />
               </div>
 
               {step.tip && (
@@ -199,6 +215,13 @@ export function CookingMode({ title, steps, prep, onExit, cooked, onCookedChange
                   </span>
                 </div>
               )}
+            </>
+          ) : isGather ? (
+            <>
+              <h2 ref={headingRef} tabIndex={-1} className={cn(HEADING_CLASS, "mb-5")}>
+                Get it on the table
+              </h2>
+              <GatherScreen {...gather} ratio={servingsRatio} done={gathered} onToggle={toggleGathered} />
             </>
           ) : (
             <>
@@ -255,7 +278,11 @@ export function CookingMode({ title, steps, prep, onExit, cooked, onCookedChange
                 onClick={next}
                 className="flex-[2] min-h-11 py-3 font-sans text-sm font-semibold"
               >
-                {isPrep ? "Prep done, start cooking →" : "Next step →"}
+                {isGather
+                  ? `Got everything, start ${prepScreens ? "prep" : "cooking"} →`
+                  : isPrep
+                    ? "Prep done, start cooking →"
+                    : "Next step →"}
               </Button>
             )}
           </div>

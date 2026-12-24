@@ -45,6 +45,7 @@ export function RecipeLetter({
   const [cooking, setCooking] = useState(false);
   const [cookingStep, setCookingStep] = useState(0);
   const [prepDone, setPrepDone] = useState<number[]>([]);
+  const [gathered, setGathered] = useState<number[]>([]);
   const startCookingRef = useRef<HTMLButtonElement | null>(null);
   const wasCooking = useRef(false);
   useEffect(() => {
@@ -96,10 +97,13 @@ export function RecipeLetter({
         onStepChange={setCookingStep}
         initialPrepDone={prepDone}
         onPrepDoneChange={setPrepDone}
+        initialGathered={gathered}
+        onGatheredChange={setGathered}
         onExit={() => setCooking(false)}
         onFinish={() => {
           setCookingStep(0);
           setPrepDone([]);
+          setGathered([]);
           setCooking(false);
         }}
         cooked={cooked}

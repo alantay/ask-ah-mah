@@ -14,6 +14,9 @@ import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover
  * master ingredient list scales. Cooking mode opts into visible, dynamically
  * scaled parenthetical quantities via `quantityDisplay="inline"`.
  *
+ * `paragraphs` is for reading at the stove: one paragraph per sentence, with
+ * times and temperatures in bold.
+ *
  * Matching is best-effort and silent: a `use` whose `name` doesn't literally
  * appear in `body` (e.g. a later reference like "stir it in") just renders no
  * hint for that entry — no fallback chip, per ADR-0021's existing philosophy
@@ -24,41 +27,69 @@ export function StepBody({
   uses,
   ratio = 1,
   quantityDisplay = "hint",
+  paragraphs = false,
 }: {
   body: string;
   uses?: RecipeStepUse[];
   ratio?: number;
   quantityDisplay?: "hint" | "inline";
+  paragraphs?: boolean;
 }) {
-  if (!uses || uses.length === 0) return <>{body}</>;
+  const inline = quantityDisplay === "inline";
+  const matches = findMatches(body, uses ?? []);
 
-  const matches = findMatches(body, uses);
-  if (matches.length === 0) return <>{body}</>;
-
-  const nodes: ReactNode[] = [];
-  let cursor = 0;
-  matches.forEach((match, i) => {
-    if (match.start > cursor) nodes.push(body.slice(cursor, match.start));
+  const renderMatch = (match: Match) => {
+    const name = body.slice(match.start, match.end);
     const label = formatUseLabel(match.use, ratio);
-    nodes.push(
-      label && quantityDisplay === "inline" ? (
-        <span key={i}>
-          {body.slice(match.start, match.end)} ({label})
-        </span>
-      ) : label ? (
-        <UseHint key={i} label={label}>
-          {body.slice(match.start, match.end)}
-        </UseHint>
-      ) : (
-        body.slice(match.start, match.end)
-      ),
-    );
-    cursor = match.end;
-  });
-  if (cursor < body.length) nodes.push(body.slice(cursor));
+    if (!label) return name;
+    if (!inline) return <UseHint key={match.start} label={label}>{name}</UseHint>;
+    // "(1 piece)" tells the cook nothing.
+    if (label === "1 piece") return name;
+    const amountFirst = /^water$/i.test(name) && READS_BEFORE_WATER.test(body.slice(0, match.start));
+    return <span key={match.start}>{amountFirst ? `${label} ${name}` : `${name} (${label})`}</span>;
+  };
 
-  return <>{nodes}</>;
+  const renderRange = (from: number, to: number) => {
+    const nodes: ReactNode[] = [];
+    let cursor = from;
+    const pushText = (end: number) => {
+      const text = body.slice(cursor, end);
+      if (!paragraphs) return nodes.push(text);
+      text.split(TIME_OR_TEMPERATURE).forEach((part, i) => {
+        // split() with a capture group puts the matches at the odd positions.
+        if (part) nodes.push(i % 2 ? <strong key={`${cursor}-${i}`}>{part}</strong> : part);
+      });
+    };
+    for (const match of matches) {
+      if (match.start < from || match.start >= to) continue;
+      pushText(match.start);
+      nodes.push(renderMatch(match));
+      cursor = match.end;
+    }
+    pushText(to);
+    return nodes;
+  };
+
+  if (!paragraphs) return <>{renderRange(0, body.length)}</>;
+
+  const breaks = [...body.matchAll(SENTENCE_BREAK)];
+  const starts = [0, ...breaks.map((b) => b.index + b[0].length)];
+  return (
+    <>
+      {starts.map((start, i) => (
+        <p key={start} className="mb-4 last:mb-0">
+          {renderRange(start, breaks[i]?.index ?? body.length)}
+        </p>
+      ))}
+    </>
+  );
 }
+
+const SENTENCE_BREAK = /(?<=[.!?])\s+(?=[A-Z])/g;
+const TIME_OR_TEMPERATURE =
+  /\b(\d+(?:\.\d+)?(?:(?:\s?[–-]\s?|\s+to\s+)\d+(?:\.\d+)?)?\s?(?:°\s?[CF]\b|(?:seconds?|secs?|minutes?|mins?|hours?|hrs?)\b))/g;
+// Where "3 l water" still reads as English; "hot 3 l water" does not.
+const READS_BEFORE_WATER = /(^|[,;:]\s*|\b(and|with|add|the|of)\s+)$/i;
 
 function formatUseLabel(use: RecipeStepUse, ratio: number): string {
   if (use.amount) {
