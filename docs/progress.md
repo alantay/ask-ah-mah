@@ -17,6 +17,7 @@
 - After gathering, cooking mode shows one prep page instead of one card per task. Tasks are grouped by the bowl they share, in work order with raw meat last, and can be ticked off. Ticks survive leaving and reopening cooking mode, but not a page reload.
 - Steps carry optional `bowls` (positions in `prep`) and `fast` (no time to chop once it starts; warned about on the prep page and on the step before). Both live in the existing `steps` JSON column, so there is no migration. `buildPrepPlan` shows every task even when a pointer is wrong.
 - Recipes saved earlier have no bowls and show one plain checklist.
+- Each prep card is headed by the step it is for and ends with where to put the food ("Then put in a small bowl"; food on the board reads "No bowl needed, can stay on the board"), so a bowl name above a chopping job no longer reads as "chop in the bowl". Nothing is meant to wait on the chopping board when raw meat is cut after it.
 - Amounts on prep tasks (`prepTaskUses`): the total when the task uses all of an ingredient, otherwise the amount its step lists in `uses`, so a sauce shows what goes into that sauce. Ambiguous cases ("half the ginger") show nothing, because a wrong amount is worse than none.
 - `gpt-6-luna` stays the model. If it fails before answering (no credits, rate limit, outage), `gemini-helium` answers instead, when `GOOGLE_GENERATIVE_AI_API_KEY` is set.
 - Recipes no longer say what is "not in pantry"; an ingredient note is for how it should be, or one good swap.

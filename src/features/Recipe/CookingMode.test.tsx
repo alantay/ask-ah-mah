@@ -126,12 +126,12 @@ describe("CookingMode — prep screen", () => {
     { title: "Fry the aromatics", body: "Fry them.", bowls: [{ name: "small bowl", prep: [0, 1] }], fast: true },
   ];
 
-  it("shows all prep on one page, grouped by bowl, then starts at Step 1", () => {
+  it("shows all prep on one page, grouped by step, then starts at Step 1", () => {
     render(<CookingMode title="Stir-fry" prep={prep} steps={cookSteps} onExit={jest.fn()} />);
 
     expect(screen.getAllByRole("checkbox")).toHaveLength(3);
-    expect(screen.getByRole("heading", { name: "small bowl" })).toBeInTheDocument();
-    expect(screen.getByText("Goes in at step 2: Fry the aromatics")).toBeInTheDocument();
+    expect(screen.getByRole("heading", { name: "For step 2: Fry the aromatics" })).toBeInTheDocument();
+    expect(screen.getByText("Then put in a small bowl")).toBeInTheDocument();
     expect(screen.getByText("No time to chop once this step starts")).toBeInTheDocument();
 
     fireEvent.click(screen.getByText("Prep done, start cooking →"));
@@ -153,7 +153,7 @@ describe("CookingMode — prep screen", () => {
   it("shows a plain checklist for recipes without bowls", () => {
     render(<CookingMode title="Stir-fry" prep={prep} steps={steps} onExit={jest.fn()} />);
     expect(screen.getAllByRole("checkbox")).toHaveLength(3);
-    expect(screen.queryByText("No bowl needed")).not.toBeInTheDocument();
+    expect(screen.queryByText("Other prep")).not.toBeInTheDocument();
   });
 });
 

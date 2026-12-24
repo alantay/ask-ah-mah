@@ -1,4 +1,4 @@
-import { buildPrepPlan, prepTaskUses } from "./prepPlan";
+import { buildPrepPlan, prepPlaceLine, prepTaskUses } from "./prepPlan";
 
 const prep = ["Mince the garlic", "Slice the chilli", "Cut the chicken"];
 
@@ -34,6 +34,32 @@ describe("buildPrepPlan", () => {
       { title: "", body: "", bowls: [{ name: "small bowl", prep: [2] }, { name: "chopping board", prep: [3] }] },
     ]);
     expect(plan.map((g) => g.bowl)).toEqual(["small bowl", "chopping board", "small bowl 2", "chopping board"]);
+  });
+});
+
+describe("prepPlaceLine", () => {
+  const plan = buildPrepPlan(["a", "b", "c", "d", "e"], [
+    {
+      title: "Fry",
+      body: "",
+      bowls: [
+        { name: "chopping board", prep: [0] },
+        { name: "small bowl", prep: [1] },
+        { name: "small bowl", prep: [2] },
+        { name: "serving plate", prep: [3] },
+        { name: "Chopping board", prep: [4] },
+      ],
+    },
+  ]);
+
+  it("says where the food goes, and makes room on the board when more prep follows", () => {
+    expect(plan.map((group) => prepPlaceLine(group, plan))).toEqual([
+      "No bowl needed, push it to one side of the board",
+      "Then put in a small bowl",
+      "Then put in small bowl 2",
+      "Then put on the serving plate",
+      "No bowl needed, can stay on the board",
+    ]);
   });
 });
 

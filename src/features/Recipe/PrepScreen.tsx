@@ -1,9 +1,9 @@
 "use client";
 
 import { StepBody } from "@/features/shared/components/recipe";
-import { prepTaskLine, type PrepGroup } from "@/lib/recipes/prepPlan";
+import { prepPlaceLine, prepTaskLine, type PrepGroup } from "@/lib/recipes/prepPlan";
 import type { RecipeStep, RecipeStepUse } from "@/lib/recipes/schemas";
-import { Zap } from "lucide-react";
+import { CornerDownRight, Zap } from "lucide-react";
 import { TickRow } from "./TickRow";
 
 interface PrepScreenProps {
@@ -15,7 +15,7 @@ interface PrepScreenProps {
   onToggle: (index: number) => void;
 }
 
-/** All prep on one page, grouped by what goes into the pan together. */
+/** All prep on one page, grouped by the step it goes into. */
 export function PrepScreen({ groups, steps, uses, ratio, done, onToggle }: PrepScreenProps) {
   const hasBowls = groups.some((group) => group.bowl);
 
@@ -23,6 +23,7 @@ export function PrepScreen({ groups, steps, uses, ratio, done, onToggle }: PrepS
     <div className="flex flex-col gap-4">
       {groups.map((group) => {
         const step = group.step === undefined ? undefined : steps[group.step];
+        const place = prepPlaceLine(group, groups);
         return (
           <section
             key={group.tasks[0].index}
@@ -30,14 +31,9 @@ export function PrepScreen({ groups, steps, uses, ratio, done, onToggle }: PrepS
           >
             {hasBowls && (
               <header className="border-b border-dashed border-border pb-2">
-                <h3 className="font-display text-lg font-semibold leading-tight text-foreground first-letter:uppercase">
-                  {group.bowl ?? "No bowl needed"}
+                <h3 className="font-display text-lg font-semibold leading-tight text-foreground">
+                  {step ? `For step ${group.step! + 1}: ${step.title}` : "Other prep"}
                 </h3>
-                {step && (
-                  <p className="mt-0.5 font-sans text-xs text-muted-foreground">
-                    Goes in at step {group.step! + 1}: {step.title}
-                  </p>
-                )}
                 {step?.fast && (
                   <p className="mt-1 flex items-center gap-1 font-sans text-xs font-semibold text-primary">
                     <Zap className="size-3.5 shrink-0" aria-hidden />
@@ -56,6 +52,12 @@ export function PrepScreen({ groups, steps, uses, ratio, done, onToggle }: PrepS
                 );
               })}
             </ul>
+            {place && (
+              <p className="flex items-center gap-1.5 border-t border-dashed border-border pt-2 pb-1.5 font-sans text-sm font-semibold text-muted-foreground">
+                <CornerDownRight className="size-4 shrink-0" aria-hidden />
+                {place}
+              </p>
+            )}
           </section>
         );
       })}
