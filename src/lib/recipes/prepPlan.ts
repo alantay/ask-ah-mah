@@ -55,9 +55,35 @@ export function buildPrepPlan(prep: string[], steps: RecipeStep[]): PrepGroup[] 
 }
 
 // Words just before an ingredient that mean "not all of it", e.g. "half the
-// ginger", "a splash of water". A written number already says how much.
+// ginger", "a splash of water". A written number already says how much. These
+// stop at "and", a comma or a semicolon, so they never reach the next ingredient.
 const PARTIAL_BEFORE =
-  /(\d|[¼½¾⅓⅔]|\b(half|quarter|third|some|most|rest|remaining|reserved|little|bit|pinch|splash|dash|drizzle|knob|(a|an|one|two|three|few) \w+ of)\b)[^,;]{0,20}$/i;
+  /(\d|[¼½¾⅓⅔]|\b(half|quarter|third|some|most|rest|remaining|reserved|little|bit|pinch|splash|dash|drizzle|knob|(a|an|one|two|three|few) \w+ of)\b)(?:(?!\band\b)[^,;]){0,20}$/i;
+const FRACTION_BEFORE = /\b(half|a quarter|quarter|a third|third)( of)? the (?:(?!\band\b)[^,;]){0,20}$/i;
+const REST_BEFORE = /\b(the )?(rest|remaining|remainder)( of)?( the)? (?:(?!\band\b)[^,;]){0,20}$/i;
+const FRACTIONS: Record<string, number> = { half: 1 / 2, quarter: 1 / 4, third: 1 / 3 };
+
+const fractionBefore = (before: string) => {
+  const word = FRACTION_BEFORE.exec(before)?.[1].replace(/^a /i, "").toLowerCase();
+  return word ? FRACTIONS[word] : undefined;
+};
+
+function toNumber(amount: string): number | undefined {
+  const s = amount.trim();
+  const mixed = /^(\d+)\s+(\d+)\/(\d+)$/.exec(s);
+  if (mixed) return Number(mixed[1]) + Number(mixed[2]) / Number(mixed[3]);
+  const frac = /^(\d+)\/(\d+)$/.exec(s);
+  if (frac) return Number(frac[1]) / Number(frac[2]);
+  return /^\d+(\.\d+)?$/.test(s) ? Number(s) : undefined;
+}
+
+// A share of the total, kept as a plain number so servings scaling still works.
+function share(total: RecipeStepUse, fraction: number): RecipeStepUse[] {
+  const value = total.amount ? toNumber(total.amount) : undefined;
+  if (value === undefined || fraction <= 0 || fraction >= 1) return [];
+  return [{ ...total, amount: String(Math.round(value * fraction * 100) / 100) }];
+}
+
 const MIXING = /^\W*(mix|whisk|stir|combine|blend|beat|pound|marinate|season|toss|rub|dissolve)\b/i;
 
 const mention = (text: string, name: string) =>
@@ -69,6 +95,7 @@ const mention = (text: string, name: string) =>
  *
  * - An ingredient only this task and one step touch, or that is chopped and then
  *   goes into a single mix: its total.
+ * - "Half the ginger": half the total; "the rest of the ginger": the remainder.
  * - Otherwise, the amount its step says goes in there (`uses`), when no other
  *   task for that step shares it. If a chopping task is the only prep for an
  *   ingredient split across steps, neither number is right, so show none.
@@ -87,11 +114,20 @@ export function prepTaskUses(
     if (!found) return [];
     // "Rinse until the water runs clear" is not an amount of water.
     if (/\bwater\b/i.test(name) && !MIXING.test(task.text)) return [];
-    if (PARTIAL_BEFORE.test(task.text.slice(0, found.index))) return [];
-
+    const sameName = (use: RecipeStepUse) => use.name.toLowerCase() === name.toLowerCase();
     const sharing = plan.filter((group) => group.tasks.some((t) => mention(t.text, name)));
     const tasks = sharing.flatMap((group) => group.tasks.filter((t) => mention(t.text, name)));
-    const sameName = (use: RecipeStepUse) => use.name.toLowerCase() === name.toLowerCase();
+    const before = (t: PrepTask) => t.text.slice(0, mention(t.text, name)!.index);
+
+    // "Slice half the ginger": half of the listed total. "Grate the rest of the
+    // ginger": what the other task leaves, when exactly one other task took a share.
+    const fraction = fractionBefore(before(task));
+    if (fraction) return share(total, fraction);
+    if (REST_BEFORE.test(before(task))) {
+      const others = tasks.filter((t) => t !== task).map((t) => fractionBefore(before(t)));
+      return others.length === 1 && others[0] ? share(total, 1 - others[0]) : [];
+    }
+    if (PARTIAL_BEFORE.test(before(task))) return [];
     const stepsUsing = steps.filter((step) => step.uses?.some(sameName)).length;
 
     // Salt and water are also added along the way, so a step that mentions them
@@ -106,7 +142,7 @@ export function prepTaskUses(
     const intoOneMix =
       new Set(sharing.map((group) => group.step).filter((step) => step !== undefined)).size === 1 &&
       tasks.filter((t) => MIXING.test(t.text)).length === 1 &&
-      tasks.every((t) => !PARTIAL_BEFORE.test(t.text.slice(0, mention(t.text, name)!.index)));
+      tasks.every((t) => !PARTIAL_BEFORE.test(before(t)));
     if (intoOneMix && stepsUsing <= 1 && !addedLater) return [total];
 
     if (stepIndex === undefined) return [];

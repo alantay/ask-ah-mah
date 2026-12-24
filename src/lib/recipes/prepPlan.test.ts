@@ -62,18 +62,35 @@ describe("prepTaskUses", () => {
     return prepTaskUses(task, plan, steps, totals).map((u) => `${u.name} ${u.amount} ${u.unit}`);
   };
 
+  it("works out half, and the rest, from the total", () => {
+    expect(shown(1)).toEqual(["ginger 50 g"]);
+    expect(shown(4)).toContain("ginger 50 g");
+    const plan2 = buildPrepPlan(["Slice half the ginger", "Grate the remaining ginger and chop the spring onion"], []);
+    const second = plan2.flatMap((g) => g.tasks)[1];
+    expect(prepTaskUses(second, plan2, [], [qty("ginger", "100", "g"), qty("spring onion", "3", "stalks")])).toEqual([
+      qty("ginger", "50", "g"),
+      qty("spring onion", "3", "stalks"),
+    ]);
+  });
+
   it("uses the total when one task takes all of it", () => {
     expect(shown(0)).toEqual(["rice 2 cups"]);
   });
 
   it("uses the step's own amount for a sauce, never the dish total", () => {
-    expect(shown(4)).toEqual(["garlic 2 cloves", "red chilli 3 pieces", "rice vinegar 2 tbsp", "salt 0.5 tsp"]);
+    expect(shown(4)).toEqual(["ginger 50 g", "garlic 2 cloves", "red chilli 3 pieces", "rice vinegar 2 tbsp", "salt 0.5 tsp"]);
     expect(shown(2)).toEqual(["garlic 6 cloves"]);
     expect(shown(5)).toEqual(["salt 1 tbsp", "chicken 1 kg"]);
   });
 
-  it("shows nothing when the task is partial or the amount is ambiguous", () => {
-    expect(shown(1)).toEqual([]); // half the ginger
+  it("keeps a share scalable and shows nothing when the rest can't be known", () => {
+    const thirds = buildPrepPlan(["Slice a third of the ginger", "Grate the rest of the ginger", "Shred the remaining ginger"], []);
+    const [a, b] = thirds.flatMap((g) => g.tasks);
+    expect(prepTaskUses(a, thirds, [], [qty("ginger", "1 1/2", "kg")])).toEqual([qty("ginger", "0.5", "kg")]);
+    expect(prepTaskUses(b, thirds, [], [qty("ginger", "1 1/2", "kg")])).toEqual([]); // two tasks share the rest
+  });
+
+  it("shows nothing when the amount is ambiguous", () => {
     expect(shown(3)).toEqual([]); // cut once, split across two steps
   });
 
