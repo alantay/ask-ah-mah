@@ -22,3 +22,6 @@ export const messageKey = (conversationId: string) =>
 // fetch URL. See ConversationContext for the fetcher that unwraps it.
 export const conversationListKey = (userId: string) =>
   ["/api/conversation", encodeURIComponent(userId)] as const;
+
+export const cookNoteKey = (userId: string, dish: string, recipeId: string) =>
+  `/api/cook-note?userId=${encodeURIComponent(userId)}&dish=${encodeURIComponent(dish)}&recipeId=${encodeURIComponent(recipeId)}`;

@@ -2,7 +2,7 @@
 
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
-import { CookedCheckbox, StepBody } from "@/features/shared/components/recipe";
+import { CookedMarker, StepBody } from "@/features/shared/components/recipe";
 import { gatherPlan } from "@/lib/recipes/gatherPlan";
 import { buildPrepPlan } from "@/lib/recipes/prepPlan";
 import type { RecipeStep, RecipeStepUse } from "@/lib/recipes/schemas";
@@ -15,6 +15,8 @@ import { PrepScreen } from "./PrepScreen";
 
 interface CookingModeProps {
   title: string;
+  // The saved recipe, when there is one, so a cook note can follow it.
+  recipeId?: string;
   steps: RecipeStep[];
   prep?: string[];
   onExit: () => void;
@@ -50,7 +52,7 @@ const PHASE_BADGE_CLASS =
 const HEADING_CLASS =
   "font-display font-semibold text-2xl text-foreground leading-tight tracking-tight focus:outline-none";
 
-export function CookingMode({ title, steps, prep, onExit, cooked, onCookedChange, servingsRatio = 1, prepUses, initialStep = 0, onStepChange, initialPrepDone = [], onPrepDoneChange, initialGathered = [], onGatheredChange, onFinish }: CookingModeProps) {
+export function CookingMode({ title, recipeId, steps, prep, onExit, cooked, onCookedChange, servingsRatio = 1, prepUses, initialStep = 0, onStepChange, initialPrepDone = [], onPrepDoneChange, initialGathered = [], onGatheredChange, onFinish }: CookingModeProps) {
   const prepCount = prep?.length ?? 0;
   const gather = gatherPlan(prepUses ?? [], prep ?? [], steps);
   // Gathering, then all prep, each one screen ahead of one screen per step.
@@ -244,7 +246,13 @@ export function CookingMode({ title, steps, prep, onExit, cooked, onCookedChange
         <div className="px-5 py-4 border-t border-border shrink-0 max-w-2xl mx-auto w-full">
           {/* Last-step recall marker — a quiet, reversible checkbox (ADR-0020) */}
           {canMark && (
-            <CookedCheckbox cooked={!!cooked} onChange={onCookedChange} className="mb-3" />
+            <CookedMarker
+              cooked={!!cooked}
+              onChange={onCookedChange}
+              dish={title}
+              recipeId={recipeId}
+              className="mb-3 max-h-[45dvh] overflow-y-auto"
+            />
           )}
 
           <div className="flex items-center gap-3">

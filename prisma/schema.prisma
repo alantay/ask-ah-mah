@@ -178,3 +178,18 @@ model Verification {
 
   @@map("verification")
 }
+
+// What the user learned from cooking a dish. `recipeId` is a plain column, not
+// a relation: the note stays with the dish if the saved recipe is deleted.
+model CookNote {
+  id        String   @id @default(cuid())
+  userId    String
+  recipeId  String?
+  dishKey   String
+  tags      String[]
+  text      String
+  createdAt DateTime @default(now())
+
+  @@index([userId, dishKey])
+  @@map("cook_notes")
+}

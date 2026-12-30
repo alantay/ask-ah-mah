@@ -72,6 +72,17 @@ describe("CookingMode — last-step cooked marker", () => {
     expect(onCookedChange).toHaveBeenCalledWith(false);
   });
 
+  it("asks for a cook note after ticking at the finish moment", () => {
+    render(
+      <CookingMode title="Fried Rice" steps={steps} onExit={jest.fn()} onCookedChange={jest.fn()} />,
+    );
+
+    goToLastStep();
+    expect(screen.queryByRole("group", { name: "How did it go?" })).not.toBeInTheDocument();
+    fireEvent.click(screen.getByRole("checkbox", { name: "I made this" }));
+    expect(screen.getByRole("group", { name: "How did it go?" })).toBeInTheDocument();
+  });
+
   it("omits the checkbox when the consumer can't persist it (no onCookedChange)", () => {
     render(<CookingMode title="Fried Rice" steps={steps} onExit={jest.fn()} />);
 

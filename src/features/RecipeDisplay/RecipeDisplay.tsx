@@ -4,9 +4,10 @@ import { Button } from "@/components/ui/button";
 import { useSessionContext } from "@/contexts/SessionContext";
 import { SignInDialog } from "@/features/Auth/SignInDialog";
 import { CookingMode, ServingsStepper, formatRecipeAsText } from "@/features/Recipe";
+import { CookNotes } from "./components/CookNotes";
 import { ShareRecipeModal } from "./components/ShareRecipeModal";
 import {
-  CookedCheckbox,
+  CookedMarker,
   DottedList,
   Eyebrow,
   SectionHeading,
@@ -134,6 +135,8 @@ interface RecipeBodyProps {
   // (public share view, guests).
   cooked?: boolean;
   onCookedChange?: (cooked: boolean) => void;
+  // The owner's cook notes; never passed on a share link.
+  notesSlot?: ReactNode;
 }
 
 function RecipeBody({
@@ -148,6 +151,7 @@ function RecipeBody({
   showHighlights = false,
   cooked = false,
   onCookedChange,
+  notesSlot,
 }: RecipeBodyProps) {
   const baseServings = selectedRecipe.baseServings || 2;
   const ingredients = (selectedRecipe.ingredients || []) as RecipeIngredient[];
@@ -379,10 +383,18 @@ function RecipeBody({
           </section>
         )}
 
+        {notesSlot}
+
         {/* Cooked marker — a quiet end-cap, out of the reading path (ADR-0020) */}
         {onCookedChange && (
           <div className="mt-9 pt-6 border-t border-dashed border-border">
-            <CookedCheckbox cooked={cooked} onChange={onCookedChange} />
+            <CookedMarker
+              key={selectedRecipe.id}
+              cooked={cooked}
+              onChange={onCookedChange}
+              dish={selectedRecipe.name}
+              recipeId={selectedRecipe.id}
+            />
           </div>
         )}
       </div>
@@ -612,6 +624,7 @@ export default function RecipeDisplay({
     return (
       <CookingMode
         title={recipe.name}
+        recipeId={recipe.id}
         steps={steps}
         prep={(workingDraft.prep ?? []) as string[]}
         initialStep={cookingStep}
@@ -767,6 +780,11 @@ export default function RecipeDisplay({
                   showHighlights={showHighlights}
                   cooked={!!workingDraft.cooked}
                   onCookedChange={!readOnly && userId ? handleCookedChange : undefined}
+                  notesSlot={
+                    !readOnly && userId ? (
+                      <CookNotes userId={userId} dish={workingDraft.name} recipeId={recipe.id} />
+                    ) : null
+                  }
                 />
               </div>
 
