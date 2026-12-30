@@ -199,6 +199,12 @@ Related: [ADR-0013](docs/adr/0013-market-tips-are-llm-generated-and-shared.md), 
 
 A lasting fact about the user's kitchen, held on a kitchenware row: *"runs hot even on low"* on the induction hob. A fact with no single item (*"no oven"*) gets its own row named for it. Set by editing the row in **My kitchen** or by telling Ah Mah in chat; she never invents one. Fed to chat and recipe tweaks through one capped prompt section (`src/lib/memory/context.ts`). Never on a share link.
 
+## Cook note
+
+What happened on one cook of a dish: one-tap tags (*too salty*, *burned*, *came out great*…) and/or free text. Offered after the user taps "I made this", skippable, never required, and never changes the [Cooked marker](#cooked-marker). Belongs to the user and the dish (normalised name), plus the saved recipe when there is one, so it survives tweaks. Listed newest first on the owner's recipe page, editable and deletable. Ah Mah never invents one. No counts, streaks, scores or shown timestamps. Never on a share link.
+
+---
+
 ## Storage Tip
 
 Advice on **how to keep a kitchen item well at home** — covering both food longevity (*"potatoes in a cool, dark place, never the fridge"*, *"herbs stem-down in a glass of water"*) and equipment care (*"dry the wok on the heat, wipe a little oil so it won't rust"*). Surfaced per item in the **Pantry**, toggleable on/off.
@@ -261,7 +267,7 @@ Related: [ADR-0020](docs/adr/0020-cooking-is-celebrated-not-tracked.md)
 
 ## Finish moment
 
-The final step of `CookingMode` stays quiet — it keeps the ordinary step-nav footer, with `← Prev` and a jade "Done — all finished!" button (which just exits). The only addition is a single reversible "I made this" checkbox sitting above that footer, which toggles the [Cooked marker](#cooked-marker). No gradient panel, no Ah Mah line, no confetti — we tried a warm celebration bookend and pulled it back to just the marker. The checkbox is omitted when the consumer can't persist the flag.
+The final step of `CookingMode` stays quiet — it keeps the ordinary step-nav footer, with `← Prev` and a jade "Done — all finished!" button (which just exits). The only addition is a single reversible "I made this" checkbox sitting above that footer, which toggles the [Cooked marker](#cooked-marker) and, once ticked, offers an optional [Cook note](#cook-note). No gradient panel, no Ah Mah line, no confetti — we tried a warm celebration bookend and pulled it back to just the marker. The checkbox is omitted when the consumer can't persist the flag.
 
 Related: [ADR-0020](docs/adr/0020-cooking-is-celebrated-not-tracked.md)
 

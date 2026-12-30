@@ -9,6 +9,13 @@
 - A named dish gets its real recipe at once; missing items become notes. The chat prompt file is about 30% shorter (6,600 to 4,600 words).
 - Database tables and rows are untouched. Candidate next step: one prep screen that groups ingredients by when they go in, using the fewest bowls.
 
+## Cook notes (#519, December 2026)
+
+- Ticking "I made this" (end of cooking mode, or bottom of a recipe page) now asks "How did it go?": one-tap tags plus free text, with Save note and Skip. Typed notes are also saved if the screen is closed.
+- A saved recipe's page lists its cook notes, newest first, with edit and delete. They move with guest data on sign-in and are not on share links.
+- Chat and tweaks do not read cook notes yet (#520).
+- Migration `20261230000000_add_cook_note` (new `cook_notes` table) is applied to the shared database, with the owner's approval.
+
 ## Kitchen notes (#518, December 2026)
 
 - The Pantry section is now called "My kitchen" (the URL is still `?tab=pantry`).

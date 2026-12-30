@@ -8,6 +8,7 @@ jest.mock("@/lib/db", () => {
     recipe: { updateMany: jest.fn() },
     conversation: { updateMany: jest.fn() },
     message: { updateMany: jest.fn() },
+    cookNote: { updateMany: jest.fn() },
     inventoryItem: {
       findMany: jest.fn(),
       update: jest.fn(),
@@ -37,13 +38,14 @@ describe("migrateGuestData", () => {
     mockedPrisma.shoppingListItem.findMany.mockResolvedValue([] as never);
   });
 
-  it("reassigns recipes, conversations, and messages to the new user", async () => {
+  it("reassigns recipes, conversations, messages, and cook notes to the new user", async () => {
     await migrateGuestData(ANON, NEW);
 
     for (const model of [
       mockedPrisma.recipe,
       mockedPrisma.conversation,
       mockedPrisma.message,
+      mockedPrisma.cookNote,
     ]) {
       expect(model.updateMany).toHaveBeenCalledWith({
         where: { userId: ANON },
