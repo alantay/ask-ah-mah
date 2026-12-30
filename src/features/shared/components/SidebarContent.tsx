@@ -31,7 +31,7 @@ const CookbookIcon = () => (
 
 const NAV_ITEMS = [
   { id: "chat",     label: "New Chat", Icon: ChatIcon     },
-  { id: "pantry",   label: "Pantry",   Icon: PantryIcon   },
+  { id: "pantry",   label: "My kitchen", Icon: PantryIcon   },
   { id: "cookbook", label: "Cookbook", Icon: CookbookIcon },
 ] as const;
 

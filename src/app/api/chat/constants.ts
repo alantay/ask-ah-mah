@@ -29,6 +29,7 @@ For a mid-cook check, answer in short plain prose: say what is visibly happening
   Only set \`quantity\`/\`unit\` when the user explicitly states an amount (e.g., "200g chicken", "2 eggs"). Otherwise leave them unset — unset means "they have it, amount unlimited".
   Always set \`category\` for ingredients (omit for kitchenware):
 ${PROMPT_FRAGMENTS.categoryRules}
+- Kitchen facts — when the user tells you something lasting about their equipment or kitchen ("my induction runs hot even on low", "that pot is small", "no oven"), save it with \`addInventoryItem\` as \`kitchenware\` with a \`note\`, then confirm in one short line. Call \`getInventory\` first: reuse the matching item's exact name, and keep what its note already says unless the new fact replaces it. A fact about no single item gets its own entry named for the fact ("No oven"). Write only what they told you, never a note you inferred.
 - \`removeInventoryItem\` — when the user says they've finished or thrown out something.
 
 When choosing units in the ingredient list, prefer the units the user already has in inventory. If their inventory says "200g chicken breast", write grams in the recipe, not pounds.

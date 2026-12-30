@@ -48,7 +48,7 @@ USER ENTRY:
 ${text}`;
 }
 
-export const ADD_INVENTORY_TOOL_DESCRIPTION = `Add items to the user's inventory. Only add what they actually have or just acquired. Required: name (string), type ("ingredient" or "kitchenware"). Optional: quantity (number) and unit (string) — only set quantity if the user explicitly states one.
+export const ADD_INVENTORY_TOOL_DESCRIPTION = `Add items to the user's inventory. Only add what they actually have or just acquired. Required: name (string), type ("ingredient" or "kitchenware"). Optional: quantity (number) and unit (string) — only set quantity if the user explicitly states one. \`note\` is for kitchenware only: a lasting fact the user told you about it.
 
 ${INVENTORY_NAMING_RULES}`;
 

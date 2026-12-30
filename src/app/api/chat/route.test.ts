@@ -1,3 +1,4 @@
+import { captureMentionedInventory } from "@/lib/chat/captureInventory";
 import { TEST_PHOTO } from "@/lib/messages/photo.fixture";
 import {
   addInventoryItem,
@@ -17,6 +18,10 @@ import { NextRequest } from "next/server";
 import { POST } from "./route";
 
 // Mock all external dependencies
+jest.mock("@/lib/chat/captureInventory", () => ({
+  captureMentionedInventory: jest.fn(async () => []),
+}));
+
 jest.mock("@/lib/inventory/Inventory", () => ({
   addInventoryItem: jest.fn(),
   getInventory: jest.fn(),
@@ -95,6 +100,10 @@ describe("Chat API Route", () => {
 
     mockedGetSessionUserId.mockResolvedValue("user-123");
     mockedGetMessagePhotos.mockResolvedValue([]);
+    mockedGetInventory.mockResolvedValue({
+      kitchenwareInventory: [],
+      ingredientInventory: [],
+    });
 
     // Setup default mocks
     mockedOpenai.mockReturnValue(
@@ -343,6 +352,50 @@ describe("Chat API Route", () => {
       expect(streamTextCall.tools).toBeDefined();
     });
 
+    it("puts the user's kitchen notes in the system prompt", async () => {
+      mockedGetMessages.mockResolvedValue([]);
+      mockedGetInventory.mockResolvedValue({
+        kitchenwareInventory: [
+          { name: "Induction hob", note: "Runs hot", lastUpdated: new Date() },
+        ],
+        ingredientInventory: [],
+      } as unknown as Awaited<ReturnType<typeof getInventory>>);
+
+      await POST(
+        createMockRequest({
+          conversationId: "conv-123",
+          messages: [
+            { id: "m", role: "user", parts: [{ type: "text", text: "Test" }] },
+          ],
+        }),
+      );
+
+      expect(mockedGetInventory).toHaveBeenCalledWith("user-123");
+      const { system } = mockedStreamText.mock.calls[0][0];
+      expect(system).toMatch(/^Test system prompt/);
+      expect(system).toContain("- Induction hob: Runs hot");
+    });
+
+    it("still allows a kitchen note for an item captured this turn", async () => {
+      mockedGetMessages.mockResolvedValue([]);
+      jest
+        .mocked(captureMentionedInventory)
+        .mockResolvedValueOnce([{ name: "induction hob", type: "kitchenware" }]);
+
+      await POST(
+        createMockRequest({
+          conversationId: "conv-123",
+          messages: [
+            { id: "m", role: "user", parts: [{ type: "text", text: "Test" }] },
+          ],
+        }),
+      );
+
+      expect(mockedStreamText.mock.calls[0][0].system).toContain(
+        "except to save a kitchen note",
+      );
+    });
+
     it("should include all required tools", async () => {
       mockedGetMessages.mockResolvedValue([]);
 
@@ -581,6 +634,7 @@ describe("Chat API Route", () => {
               quantity: 6,
               unit: "pieces",
               category: null,
+              note: null,
               dateAdded: new Date("2024-01-01T10:00:00.000Z"),
               lastUpdated: new Date("2024-01-01T10:00:00.000Z"),
             },
@@ -593,6 +647,7 @@ describe("Chat API Route", () => {
               quantity: 1,
               unit: "kg",
               category: null,
+              note: null,
               dateAdded: new Date("2024-01-01T10:00:00.000Z"),
               lastUpdated: new Date("2024-01-01T10:00:00.000Z"),
             },
@@ -607,6 +662,7 @@ describe("Chat API Route", () => {
               quantity: null,
               unit: null,
               category: null,
+              note: null,
               dateAdded: new Date("2024-01-01T10:00:00.000Z"),
               lastUpdated: new Date("2024-01-01T10:00:00.000Z"),
             },

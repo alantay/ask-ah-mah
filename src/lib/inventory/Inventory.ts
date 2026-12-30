@@ -36,6 +36,9 @@ export async function addInventoryItem(
 
   for (const item of items) {
     const key = canonicalKey(item.name);
+    // Adding only ever writes a note, never wipes one: see setKitchenNote.
+    const note =
+      (item.type === "kitchenware" && item.note?.trim()) || undefined;
 
     await prisma.inventoryItem.upsert({
       where: {
@@ -52,6 +55,7 @@ export async function addInventoryItem(
           ? {} : { unit: item.unit ?? null }),
         ...(options.preserveUnspecifiedFields && item.category === undefined
           ? {} : { category: item.category ?? null }),
+        note,
         lastUpdated: nowIso,
       },
       create: {
@@ -61,12 +65,26 @@ export async function addInventoryItem(
         quantity: item.quantity ?? null,
         unit: item.unit ?? null,
         category: item.category ?? null,
+        note,
         dateAdded: nowIso,
         lastUpdated: nowIso,
         userId,
       },
     });
   }
+}
+
+/** Save, edit or (blank) clear a kitchen note. False if there is no such item. */
+export async function setKitchenNote(
+  itemId: string,
+  note: string,
+  userId: string,
+) {
+  const { count } = await prisma.inventoryItem.updateMany({
+    where: { id: itemId, userId, type: "kitchenware" },
+    data: { note: note.trim() || null },
+  });
+  return count > 0;
 }
 
 export async function seedDefaultInventory(userId: string) {

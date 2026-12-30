@@ -120,7 +120,7 @@ describe("Inventory — optimistic delete", () => {
     await flush();
 
     expect(mockToastSuccess).toHaveBeenCalledWith(
-      "Duck — removed from the pantry.",
+      "Duck — removed from My kitchen.",
       expect.objectContaining({ action: expect.objectContaining({ label: "Undo" }) }),
     );
     expect(mockMutate).not.toHaveBeenCalled();
@@ -205,4 +205,24 @@ it("restores pantry quantities and units through Undo", async () => {
   }));
   expect(mockMutate).toHaveBeenCalledWith("/api/inventory?userId=u1");
   DATA.ingredientInventory[0] = item("Duck");
+});
+
+it("restores a kitchen note through Undo", async () => {
+  jest.clearAllMocks();
+  mockMutateResource.mockResolvedValue({ ok: true });
+  DATA.kitchenwareInventory.push({
+    ...item("Wok"),
+    type: "kitchenware",
+    category: undefined,
+    note: "Sticks",
+  });
+  render(<Inventory />);
+  fireEvent.click(removeButtonFor("Wok"));
+  await flush();
+  const undo = mockToastSuccess.mock.calls[0][1].action.onClick;
+  await act(async () => { undo(); });
+  expect(mockMutateResource).toHaveBeenLastCalledWith(expect.objectContaining({
+    body: { items: [{ name: "Wok", type: "kitchenware", note: "Sticks" }] },
+  }));
+  DATA.kitchenwareInventory.pop();
 });

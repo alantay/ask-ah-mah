@@ -28,7 +28,7 @@ Related: [ADR-0023](docs/adr/0023-tips-speak-in-a-plain-register-not-ah-mahs-voi
 
 ## Section
 
-One of the four primary destinations — **Chat**, **Pantry**, **Shopping List**, **Cookbook**. Selected from the `AppSidebar` on desktop and from the nav drawer on mobile. The `SectionSwitcher` that shows the active Section's panel (and keeps the others mounted-but-hidden underneath) is an implementation detail, not a user-facing surface — there is no visible tab strip. It deliberately does **not** use a tabs primitive: with no tab strip, tab semantics (`role="tablist"`/`"tab"`/`"tabpanel"`) would misrepresent the sidebar-driven nav. The `?tab=` query key is a kept URL contract (see [ADR-0019](docs/adr/0019-keep-querystring-tabs-bundle-lever-is-the-renderer.md)), not evidence of a tab UI.
+One of the four primary destinations — **Chat**, **My kitchen** (the Pantry; `?tab=pantry`), **Cookbook**. Selected from the `AppSidebar` on desktop and from the nav drawer on mobile. The `SectionSwitcher` that shows the active Section's panel (and keeps the others mounted-but-hidden underneath) is an implementation detail, not a user-facing surface — there is no visible tab strip. It deliberately does **not** use a tabs primitive: with no tab strip, tab semantics (`role="tablist"`/`"tab"`/`"tabpanel"`) would misrepresent the sidebar-driven nav. The `?tab=` query key is a kept URL contract (see [ADR-0019](docs/adr/0019-keep-querystring-tabs-bundle-lever-is-the-renderer.md)), not evidence of a tab UI.
 
 The **Pantry** (current stock) and the **Shopping List** (what to buy) are conceptual inverses, kept **adjacent in the nav** rather than nested under one surface. They were briefly co-located as a Have/Need tab strip inside the Pantry; that strip was the app's only visible tabs and read as foreign to the "destinations come from the nav" rule, so the Shopping List was promoted to its own Section. See [ADR-0015](docs/adr/0015-shopping-list-is-its-own-section.md) (amends [ADR-0014](docs/adr/0014-shopping-list-is-standing-and-quantityless.md)).
 
@@ -54,7 +54,7 @@ Committing continues the **same on-screen session** the user just watched stream
 
 ## Nav Selection
 
-"You are in this **Section**." Shown on the primary navigation items in `AppSidebar` and the mobile nav drawer (Chat / Pantry / Shopping List / Cookbook). Visual treatment: `bg-card` background, `text-foreground` label, terracotta (`text-primary`) icon outline (stroke color only — no fill swap).
+"You are in this **Section**." Shown on the primary navigation items in `AppSidebar` and the mobile nav drawer (Chat / My kitchen / Cookbook). Visual treatment: `bg-card` background, `text-foreground` label, terracotta (`text-primary`) icon outline (stroke color only — no fill swap).
 
 The Chat nav item is highlighted only in **Staging State** (`activeConversationId === null && pendingConversationId === null`). Once a conversation becomes pending or committed, the Chat nav unhighlights and **Thread Selection** takes over.
 
@@ -194,6 +194,10 @@ Both tip kinds are gated by **kitchen-domain relevance**: only items used for co
 Related: [ADR-0013](docs/adr/0013-market-tips-are-llm-generated-and-shared.md), [ADR-0014](docs/adr/0014-shopping-list-is-standing-and-quantityless.md), [ADR-0023](docs/adr/0023-tips-speak-in-a-plain-register-not-ah-mahs-voice.md)
 
 ---
+
+## Kitchen note
+
+A lasting fact about the user's kitchen, held on a kitchenware row: *"runs hot even on low"* on the induction hob. A fact with no single item (*"no oven"*) gets its own row named for it. Set by editing the row in **My kitchen** or by telling Ah Mah in chat; she never invents one. Fed to chat and recipe tweaks through one capped prompt section (`src/lib/memory/context.ts`). Never on a share link.
 
 ## Storage Tip
 

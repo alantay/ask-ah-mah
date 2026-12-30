@@ -2,11 +2,12 @@ import {
   addInventoryItem,
   getInventory,
   removeInventoryItem,
+  setKitchenNote,
 } from "@/lib/inventory/Inventory";
 import { getSessionUserId } from "@/lib/session";
 import { NextRequest } from "next/server";
 import { generateObject } from "ai";
-import { DELETE, GET, POST } from "./route";
+import { DELETE, GET, PATCH, POST } from "./route";
 
 jest.mock("ai", () => ({ generateObject: jest.fn() }));
 jest.mock("@ai-sdk/openai", () => ({ openai: jest.fn(() => "mock-model") }));
@@ -35,6 +36,7 @@ jest.mock("@/lib/inventory/Inventory", () => ({
   addInventoryItem: jest.fn(),
   getInventory: jest.fn(),
   removeInventoryItem: jest.fn(),
+  setKitchenNote: jest.fn(),
 }));
 
 const mockedAddInventoryItem = jest.mocked(addInventoryItem);
@@ -85,6 +87,7 @@ describe("Inventory API Routes", () => {
             quantity: null,
             unit: null,
             category: null,
+            note: null,
             dateAdded: new Date("2024-01-01T10:00:00.000Z"),
             lastUpdated: new Date("2024-01-01T10:00:00.000Z"),
             userId: "user-123",
@@ -99,6 +102,7 @@ describe("Inventory API Routes", () => {
             quantity: 6,
             unit: "pieces",
             category: null,
+            note: null,
             dateAdded: new Date("2024-01-01T10:00:00.000Z"),
             lastUpdated: new Date("2024-01-01T10:00:00.000Z"),
             userId: "user-123",
@@ -412,6 +416,56 @@ describe("Inventory API Routes", () => {
 
       expect(response.status).toBe(400);
       expect(mockedAddInventoryItem).not.toHaveBeenCalled();
+    });
+  });
+
+  describe("PATCH /api/inventory", () => {
+    const patch = (body: unknown) =>
+      PATCH(
+        createMockRequest("http://localhost/api/inventory", {
+          method: "PATCH",
+          body: JSON.stringify(body),
+        }),
+      );
+
+    beforeEach(() => {
+      mockedGetSessionUserId.mockResolvedValue("user-1");
+      jest.mocked(setKitchenNote).mockResolvedValue(true);
+    });
+
+    it("saves a kitchen note for the signed-in user", async () => {
+      const response = await patch({ itemId: "item-1", note: "Runs hot" });
+
+      expect(response.status).toBe(200);
+      expect(setKitchenNote).toHaveBeenCalledWith(
+        "item-1",
+        "Runs hot",
+        "user-1",
+      );
+    });
+
+    it("clears a note with a blank value", async () => {
+      const response = await patch({ itemId: "item-1", note: "" });
+
+      expect(response.status).toBe(200);
+      expect(setKitchenNote).toHaveBeenCalledWith("item-1", "", "user-1");
+    });
+
+    it("404s when the item is not the user's kitchenware", async () => {
+      jest.mocked(setKitchenNote).mockResolvedValue(false);
+
+      const response = await patch({ itemId: "nope", note: "x" });
+
+      expect(response.status).toBe(404);
+    });
+
+    it("rejects a note over the limit", async () => {
+      jest.mocked(setKitchenNote).mockClear();
+
+      const response = await patch({ itemId: "item-1", note: "a".repeat(301) });
+
+      expect(response.status).toBe(400);
+      expect(setKitchenNote).not.toHaveBeenCalled();
     });
   });
 

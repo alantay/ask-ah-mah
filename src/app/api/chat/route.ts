@@ -8,6 +8,8 @@ import { hasValidPhotoAttachment } from "@/lib/messages";
 import { readLimitedText } from "@/lib/http";
 import { EFFORT_AGENTIC, MODEL } from "@/lib/ai/models";
 import { withBackup } from "@/lib/ai/withBackup";
+import { getInventory } from "@/lib/inventory/Inventory";
+import { buildMemorySection } from "@/lib/memory/context";
 import { openai } from "@ai-sdk/openai";
 import {
   convertToModelMessages,
@@ -57,6 +59,9 @@ export const POST = withAuth(async (req: NextRequest, { userId }) => {
       userId
     );
 
+    const { kitchenwareInventory } = await getInventory(userId);
+    const memory = buildMemorySection(kitchenwareInventory);
+
     const stream = createUIMessageStream({
       execute: ({ writer }) => {
         // Tell the client what we captured server-side so it can toast and
@@ -76,14 +81,14 @@ export const POST = withAuth(async (req: NextRequest, { userId }) => {
           captured.length > 0
             ? `\n\n# Already added this turn\nThese items are ALREADY in the pantry (just added for you): ${captured
                 .map((item) => item.name)
-                .join(", ")}. Do NOT call addInventoryItem for them again — acknowledge naturally and continue.`
+                .join(", ")}. Do NOT call addInventoryItem for them again, except to save a kitchen note the user just told you — acknowledge naturally and continue.`
             : "";
 
         const result = streamText({
           model: withBackup(openai(MODEL)),
           providerOptions: EFFORT_AGENTIC,
           messages: convertToModelMessages(validatedMessages),
-          system: CHAT_SYSTEM_PROMPT + captureNote,
+          system: CHAT_SYSTEM_PROMPT + memory + captureNote,
           stopWhen: [stepCountIs(5)],
           tools: buildChatTools(userId),
         });

@@ -43,6 +43,7 @@ const CategoryCard = ({
   selectionMode,
   selectedIds,
   onToggle,
+  onSaveNote,
 }: {
   label: string;
   items: InventoryItem[];
@@ -50,6 +51,7 @@ const CategoryCard = ({
   selectionMode?: boolean;
   selectedIds?: Set<string>;
   onToggle?: (id: string) => void;
+  onSaveNote?: (id: string, note: string) => Promise<boolean>;
 }) => (
   <section className="bg-card border border-border rounded-lg p-4 shadow-[0_1px_0_var(--color-border-soft)]">
     <div className="flex items-baseline justify-between border-b border-dashed border-border pb-2 mb-2">
@@ -69,6 +71,7 @@ const CategoryCard = ({
           selectionMode={selectionMode}
           selected={selectedIds?.has(item.id)}
           onToggle={onToggle}
+          onSaveNote={onSaveNote}
         />
       ))}
     </ul>
@@ -195,7 +198,7 @@ const Inventory = () => {
         mutate(inventoryKey(userId));
         toast.success(
           items.length === 1
-            ? `${items[0].name} — in the pantry now.`
+            ? `${items[0].name} — in your kitchen now.`
             : `${items.length} things, all noted down.`,
         );
       } else {
@@ -245,11 +248,11 @@ const Inventory = () => {
         const detail = await response.text().catch(() => "");
         rollback(`DELETE /api/inventory ${response.status}: ${detail}`);
       } else if (removed.length > 0) {
-        showUndoToast(`${itemName} — removed from the pantry.`, async () => {
+        showUndoToast(`${itemName} — removed from My kitchen.`, async () => {
           const restored = await mutateResource({
             url: "/api/inventory", method: "POST",
-            body: { items: removed.map(({ name, type, category, quantity, unit }) => ({
-              name, type, category: category ?? undefined,
+            body: { items: removed.map(({ name, type, category, quantity, unit, note }) => ({
+              name, type, category: category ?? undefined, note: note ?? undefined,
               quantity: quantity ?? undefined, unit: unit ?? undefined,
             })) },
           });
@@ -274,6 +277,24 @@ const Inventory = () => {
     }
   };
 
+  const saveNote = async (itemId: string, note: string) => {
+    if (!userId) return false;
+    try {
+      const response = await fetch("/api/inventory", {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ itemId, note }),
+      });
+      if (!response.ok) throw new Error(`PATCH ${response.status}`);
+      await mutate(inventoryKey(userId));
+      return true;
+    } catch (e) {
+      console.error("Failed to save kitchen note:", e);
+      toast.error("Aiyah, couldn't note that down. Try again?");
+      return false;
+    }
+  };
+
   const toggleItem = (id: string) => {
     setSelectedIds((prev) => {
       const next = new Set(prev);
@@ -292,7 +313,7 @@ const Inventory = () => {
       ...(data?.kitchenwareInventory ?? []),
     ].map((i) => i.id);
 
-  // Selection starts with the whole pantry checked; the user deselects what
+  // Selection starts with everything checked; the user deselects what
   // they don't feel like cooking with tonight.
   const enterSelectionMode = () => {
     setSelectionMode(true);
@@ -324,7 +345,7 @@ const Inventory = () => {
 
     if (selectedIngredients.length === 0 && selectedEquipment.length === 0) return;
 
-    // The whole pantry checked == nothing featured: both send the relaxed
+    // The whole inventory checked == nothing featured: both send the relaxed
     // "cook from everything" request, never a kitchen-sink list of every item.
     // A genuine Featured Selection only exists for a proper subset. (ADR-0007)
     const isWholePantry = selectedIds.size === allItems.length;
@@ -377,7 +398,7 @@ const Inventory = () => {
         {error && (
           <div className="mb-5">
             <LoadError
-              message="Aiyah, couldn’t load the pantry. Try again to see what’s on the shelf."
+              message="Aiyah, couldn’t load your kitchen. Try again to see what’s on the shelf."
               retrying={isValidating}
               onRetry={retryInventory}
             />
@@ -388,7 +409,7 @@ const Inventory = () => {
           <div>
             <Eyebrow className="block mb-1.5">What you&apos;ve got</Eyebrow>
             <h1 className="font-display font-semibold text-display text-foreground leading-none tracking-tight">
-              Your kitchen, today
+              My kitchen
             </h1>
             <p className="font-display italic text-emphasis text-muted-foreground mt-2">
               {totalCount} thing{totalCount !== 1 ? "s" : ""}. Ah Mah jots them
@@ -415,7 +436,7 @@ const Inventory = () => {
                     className="gap-1.5 px-3.5 py-2 text-dense font-semibold shrink-0"
                   >
                     <Plus className="size-3.5" />
-                    Add to pantry
+                    Add to my kitchen
                   </Button>
                 )}
               </>
@@ -453,7 +474,7 @@ const Inventory = () => {
                   className="gap-1.5 min-h-11 px-3 py-1.5 text-xs font-semibold ml-auto"
                 >
                   <Plus className="size-3.5" />
-                  Add to pantry
+                  Add to my kitchen
                 </Button>
               )}
             </>
@@ -516,7 +537,7 @@ const Inventory = () => {
             </CardHeader>
             <CardContent className="space-y-3">
               <textarea
-                aria-label="Add pantry items"
+                aria-label="Add to my kitchen"
             value={draft}
                 onChange={(e) => setDraft(e.target.value)}
                 placeholder="e.g., 2 chicken breasts, some bok choy, 500g rice noodles, eggs, a wok"
@@ -548,7 +569,7 @@ const Inventory = () => {
 
         {isLoading && !error && (
           <p className="font-display italic text-emphasis text-muted-foreground">
-            Looking in the pantry…
+            Looking in your kitchen…
           </p>
         )}
 
@@ -560,7 +581,7 @@ const Inventory = () => {
 
         {!error && !isLoading && totalCount === 0 && selectionMode && (
           <p className="font-display italic text-emphasis text-muted-foreground">
-            Pantry&rsquo;s empty for now. Add a few things first, then Ah Mah can suggest what to cook.
+            Your kitchen&rsquo;s empty for now. Add a few things first, then Ah Mah can suggest what to cook.
           </p>
         )}
 
@@ -586,6 +607,7 @@ const Inventory = () => {
                 selectionMode={selectionMode}
                 selectedIds={selectedIds}
                 onToggle={toggleItem}
+                onSaveNote={saveNote}
               />
             )}
           </div>
