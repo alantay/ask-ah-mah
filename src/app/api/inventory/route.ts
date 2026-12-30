@@ -2,9 +2,11 @@ import {
   addInventoryItem,
   getInventory,
   removeInventoryItem,
+  setKitchenNote,
 } from "@/lib/inventory/Inventory";
 import {
   AddInventoryItemSchemaObj,
+  KitchenNoteSchema,
   RemoveInventoryItemSchemaObj,
 } from "@/lib/inventory/schemas";
 import { withAuth } from "@/lib/withAuth";
@@ -69,6 +71,25 @@ export const POST = withAuth(async (req: NextRequest, { userId }) => {
     console.error("Failed to update inventory", error);
     return NextResponse.json(
       { error: "Failed to update inventory" },
+      { status: 500 }
+    );
+  }
+});
+
+export const PATCH = withAuth(async (req: NextRequest, { userId }) => {
+  try {
+    const parsed = KitchenNoteSchema.safeParse(await readJson(req));
+    if (!parsed.success) return badRequest("Invalid kitchen note");
+
+    const { itemId, note } = parsed.data;
+    if (!(await setKitchenNote(itemId, note, userId))) {
+      return NextResponse.json({ error: "Item not found" }, { status: 404 });
+    }
+    return NextResponse.json({ success: true });
+  } catch (error) {
+    console.error("Failed to save kitchen note", error);
+    return NextResponse.json(
+      { error: "Failed to save kitchen note" },
       { status: 500 }
     );
   }

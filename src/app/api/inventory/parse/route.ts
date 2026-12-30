@@ -10,7 +10,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { z } from "zod";
 
 const ParseSchema = z.object({
-  items: z.array(AddInventoryItemSchema),
+  items: z.array(AddInventoryItemSchema.omit({ note: true })),
 });
 
 export const POST = withAuth(async (req: NextRequest, { userId }) => {

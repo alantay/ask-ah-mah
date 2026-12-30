@@ -6,6 +6,8 @@ import { z } from "zod";
 export const CategorySchema = z.enum(["Protein", "Carbs", "Vegetable", "Condiments", "Spice", "Misc"]);
 export type Category = z.infer<typeof CategorySchema>;
 
+export const KITCHEN_NOTE_MAX = 300;
+
 export const InventoryItemSchema = z.object({
   id: z.string().min(1),
   name: z.string().min(1).max(100),
@@ -45,6 +47,7 @@ export const InventoryItemSchema = z.object({
       "slices",
     ])
     .optional(),
+  note: z.string().max(KITCHEN_NOTE_MAX).nullish(),
   dateAdded: z.string().datetime(),
   lastUpdated: z.string().datetime(),
 });
@@ -70,3 +73,8 @@ export const RemoveInventoryItemSchemaObj = z.object({
 export type InventoryItem = z.infer<typeof InventoryItemSchema>;
 
 export type AddInventoryItem = z.infer<typeof AddInventoryItemSchema>;
+
+export const KitchenNoteSchema = z.object({
+  itemId: z.string(),
+  note: z.string().max(KITCHEN_NOTE_MAX),
+});

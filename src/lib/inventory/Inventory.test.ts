@@ -1,11 +1,12 @@
 import { prisma } from "@/lib/db";
-import { addInventoryItem, removeInventoryItem } from "./Inventory";
+import { addInventoryItem, removeInventoryItem, setKitchenNote } from "./Inventory";
 
 jest.mock("@/lib/db", () => ({
   prisma: {
     inventoryItem: {
       upsert: jest.fn(),
       deleteMany: jest.fn(),
+      updateMany: jest.fn(),
     },
   },
 }));
@@ -92,5 +93,48 @@ describe("removeInventoryItem", () => {
     expect(deleteMany).toHaveBeenCalledWith({
       where: { userId: USER, canonicalKey: { in: ["shallot"] } },
     });
+  });
+});
+
+describe("kitchen notes", () => {
+  const updateMany = prisma.inventoryItem.updateMany as unknown as jest.Mock;
+  beforeEach(() => jest.clearAllMocks());
+
+  it("saves a note given with a piece of equipment", async () => {
+    await addInventoryItem([{ name: "Induction hob", type: "kitchenware", note: " Runs hot " }], USER);
+
+    expect(upsert.mock.calls[0][0].create.note).toBe("Runs hot");
+    expect(upsert.mock.calls[0][0].update.note).toBe("Runs hot");
+  });
+
+  it.each([undefined, null, ""])("keeps the stored note when re-adding with note %p", async (note) => {
+    await addInventoryItem([{ name: "Wok", type: "kitchenware", note }], USER);
+
+    expect(upsert.mock.calls[0][0].update.note).toBeUndefined();
+  });
+
+  it("never notes an ingredient", async () => {
+    await addInventoryItem([{ name: "Egg", type: "ingredient", note: "fresh" }], USER);
+
+    expect(upsert.mock.calls[0][0].create.note).toBeUndefined();
+  });
+
+  it("edits only the user's own kitchenware", async () => {
+    updateMany.mockResolvedValue({ count: 1 });
+
+    await expect(setKitchenNote("item-1", " Small ", USER)).resolves.toBe(true);
+
+    expect(updateMany).toHaveBeenCalledWith({
+      where: { id: "item-1", userId: USER, type: "kitchenware" },
+      data: { note: "Small" },
+    });
+  });
+
+  it("clears a note saved as blank, and reports a missing item", async () => {
+    updateMany.mockResolvedValue({ count: 0 });
+
+    await expect(setKitchenNote("nope", "  ", USER)).resolves.toBe(false);
+
+    expect(updateMany.mock.calls[0][0].data).toEqual({ note: null });
   });
 });

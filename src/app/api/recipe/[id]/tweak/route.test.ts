@@ -1,5 +1,6 @@
 import { openai } from "@ai-sdk/openai";
 import { generateText } from "ai";
+import { getInventory } from "@/lib/inventory/Inventory";
 import { getSessionUserId } from "@/lib/session";
 import { NextRequest } from "next/server";
 import { POST } from "./route";
@@ -10,6 +11,8 @@ jest.mock("ai", () => ({ generateText: jest.fn() }));
 
 // Identity comes from the verified session, not the request body.
 jest.mock("@/lib/session", () => ({ getSessionUserId: jest.fn() }));
+
+jest.mock("@/lib/inventory/Inventory", () => ({ getInventory: jest.fn() }));
 
 jest.mock("next/server", () => {
   const NextResponse = jest.fn((body, init) => ({
@@ -60,6 +63,10 @@ beforeEach(() => {
   mockedOpenai.mockReturnValue("mock-model" as unknown as ReturnType<typeof openai>);
   // Default: an authenticated caller. Tests override to simulate no session.
   mockedGetSessionUserId.mockResolvedValue("user-123");
+  jest.mocked(getInventory).mockResolvedValue({
+    kitchenwareInventory: [],
+    ingredientInventory: [],
+  });
 });
 
 afterEach(() => jest.restoreAllMocks());
@@ -113,6 +120,26 @@ describe("POST /api/recipe/[id]/tweak", () => {
 
     expect(res.status).toBe(200);
     expect(await res.text()).toBe(tweakJson);
+  });
+
+  it("gives the model the signed-in user's kitchen notes", async () => {
+    jest.mocked(getInventory).mockResolvedValue({
+      kitchenwareInventory: [
+        { name: "Induction hob", note: "Runs hot", lastUpdated: new Date() },
+      ],
+      ingredientInventory: [],
+    } as unknown as Awaited<ReturnType<typeof getInventory>>);
+    mockedGenerateText.mockResolvedValue({
+      text: tweakJson,
+      finishReason: "stop",
+    } as unknown as Awaited<ReturnType<typeof generateText>>);
+
+    await POST(makeRequest(baseBody), { params });
+
+    expect(getInventory).toHaveBeenCalledWith("user-123");
+    expect(mockedGenerateText.mock.calls[0][0].system).toContain(
+      "- Induction hob: Runs hot",
+    );
   });
 
   it("fails cleanly with a non-2xx when generation is cut off by length", async () => {

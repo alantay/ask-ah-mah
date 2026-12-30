@@ -41,7 +41,7 @@ export function mentionsPossession(text: string): boolean {
 }
 
 const ExtractionSchema = z.object({
-  items: z.array(AddInventoryItemSchema),
+  items: z.array(AddInventoryItemSchema.omit({ note: true })),
 });
 
 /**

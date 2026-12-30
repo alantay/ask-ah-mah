@@ -9,7 +9,7 @@ import { useRef, useState } from "react";
 import { SidebarContent } from "./SidebarContent";
 
 const SECTION_LABELS: Record<"pantry" | "cookbook", string> = {
-  pantry: "Pantry",
+  pantry: "My kitchen",
   cookbook: "Cookbook",
 };
 

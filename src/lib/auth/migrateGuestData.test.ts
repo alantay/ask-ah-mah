@@ -10,6 +10,7 @@ jest.mock("@/lib/db", () => {
     message: { updateMany: jest.fn() },
     inventoryItem: {
       findMany: jest.fn(),
+      update: jest.fn(),
       updateMany: jest.fn(),
       deleteMany: jest.fn(),
     },
@@ -84,6 +85,19 @@ describe("migrateGuestData", () => {
     });
     expect(mockedPrisma.inventoryItem.deleteMany).toHaveBeenCalledWith({
       where: { id: { in: ["i1"] } },
+    });
+  });
+
+  it("keeps the guest's kitchen note when the account's copy has none", async () => {
+    mockedPrisma.inventoryItem.findMany
+      .mockResolvedValueOnce([{ id: "d1", name: "Wok", type: "kitchenware", note: null }] as never)
+      .mockResolvedValueOnce([{ id: "i1", name: "Wok", type: "kitchenware", note: "Sticks" }] as never);
+
+    await migrateGuestData(ANON, NEW);
+
+    expect(mockedPrisma.inventoryItem.update).toHaveBeenCalledWith({
+      where: { id: "d1" },
+      data: { note: "Sticks" },
     });
   });
 

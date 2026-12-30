@@ -1,4 +1,4 @@
-import { render, screen } from "@testing-library/react";
+import { act, fireEvent, render, screen } from "@testing-library/react";
 import { InventoryItemRow } from "./InventoryItemRow";
 import type { InventoryItem } from "@/lib/inventory/schemas";
 
@@ -41,5 +41,63 @@ describe("InventoryItemRow — long names", () => {
     );
 
     expect(screen.getByText(LONG)).toHaveClass("truncate");
+  });
+});
+
+describe("InventoryItemRow — kitchen note", () => {
+  const hob: InventoryItem = {
+    ...item("Induction hob"),
+    type: "kitchenware",
+    note: "Runs hot",
+  };
+
+  const renderRow = (row: InventoryItem, onSaveNote = jest.fn()) => {
+    render(
+      <ul>
+        <InventoryItemRow
+          item={row}
+          onRemove={jest.fn()}
+          onSaveNote={onSaveNote}
+        />
+      </ul>,
+    );
+    return onSaveNote;
+  };
+  const edit = () =>
+    fireEvent.click(
+      screen.getByRole("button", { name: "Note for Induction hob" }),
+    );
+  const box = () =>
+    screen.getByRole("textbox", { name: "Kitchen note for Induction hob" });
+
+  it("shows the note and saves an edit", async () => {
+    const onSaveNote = renderRow(hob, jest.fn().mockResolvedValue(true));
+    expect(screen.getByText("Runs hot")).toBeInTheDocument();
+
+    edit();
+    fireEvent.change(box(), { target: { value: "Very hot on low" } });
+    await act(async () => {
+      fireEvent.click(screen.getByRole("button", { name: "Save" }));
+    });
+
+    expect(onSaveNote).toHaveBeenCalledWith("Induction hob", "Very hot on low");
+    expect(screen.queryByRole("textbox")).not.toBeInTheDocument();
+  });
+
+  it("keeps the typed note open when saving fails", async () => {
+    renderRow(hob, jest.fn().mockResolvedValue(false));
+
+    edit();
+    fireEvent.change(box(), { target: { value: "" } });
+    await act(async () => {
+      fireEvent.click(screen.getByRole("button", { name: "Save" }));
+    });
+
+    expect(box()).toHaveValue("");
+  });
+
+  it("offers no note on an ingredient", () => {
+    renderRow(item("Eggs"));
+    expect(screen.queryByRole("button", { name: /^Note for/ })).toBeNull();
   });
 });

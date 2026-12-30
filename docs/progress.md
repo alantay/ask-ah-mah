@@ -9,6 +9,13 @@
 - A named dish gets its real recipe at once; missing items become notes. The chat prompt file is about 30% shorter (6,600 to 4,600 words).
 - Database tables and rows are untouched. Candidate next step: one prep screen that groups ingredients by when they go in, using the fewest bowls.
 
+## Kitchen notes (#518, December 2026)
+
+- The Pantry section is now called "My kitchen" (the URL is still `?tab=pantry`).
+- Each kitchenware row takes an optional note, edited there or saved by Ah Mah when told a kitchen fact in chat. Chat and recipe tweaks read the notes. They move with guest data on sign-in and are not on share links.
+- Migration `20261224000000_add_kitchen_note` (one nullable column) is applied to the shared database, with the owner's approval.
+- Live check: Ah Mah saved a hot-hob and a no-oven fact from chat, and a soup recipe said to switch the hob off and on if its lowest setting still boils. A scaling tweak did not mention the hob.
+
 ## Prep screen (December 2026)
 
 - Cooking mode now starts with "Get it on the table": every ingredient at its full amount (tap water left out) and the tools (the steps' bowls plus appliances the text names; there is no equipment field), with tick boxes. Prep follows.

@@ -86,7 +86,7 @@ export function ChatEmptyState({
           onClick={onCookWith}
           className="mt-6 inline-flex min-h-11 items-center gap-1.5 text-sm text-muted-foreground underline-offset-4 transition-colors hover:text-foreground hover:underline cursor-pointer [@media(max-height:720px)]:mt-3"
         >
-          🥬 Or pick from your pantry →
+          🥬 Or pick from your kitchen →
         </button>
 
         {/* Composer — sits with the hero so typing feels like the next step */}

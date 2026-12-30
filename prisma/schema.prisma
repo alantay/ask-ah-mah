@@ -16,6 +16,8 @@ model InventoryItem {
   category     String?
   quantity     Int?
   unit         String?
+  /// Kitchen note; kitchenware rows only.
+  note         String?
   dateAdded    DateTime @default(now())
   lastUpdated  DateTime @updatedAt
   userId       String
